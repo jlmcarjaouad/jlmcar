@@ -115,6 +115,7 @@ setTimeout(function(){if(!window.__jlmok)show('Le chargement est très lent ou b
 .sheet header h3{flex:1;font-size:21px}
 .x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:18px}
 .fg{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.fg>label,.fg>div{min-width:0}input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-width:0;text-align:left}input::-webkit-date-and-time-value{text-align:left}.pr .note{padding:6px 2px;margin:0}
 .fg label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mut)}
 .fg .w{grid-column:1/-1}
 .calc{font:600 18px Outfit,sans-serif;color:var(--ink);padding:8px 0}
@@ -192,7 +193,7 @@ function vStat(v){if(S.contrats.some(c=>c.vehicule===v.id&&c.statut==='En cours'
 function traiteInfo(r){const nb=+r.nb||0,p=+r.payees||0,m=+r.montant||0;let du=0,next='';if(r.debut){const d0=D(r.debut),t=D(today());du=Math.max(0,Math.min(nb||999,(t.getFullYear()-d0.getFullYear())*12+t.getMonth()-d0.getMonth()+(t.getDate()>=d0.getDate()?1:0)));if(!nb||p<nb){const d=new Date(d0);d.setMonth(d.getMonth()+p);next=ymd(d)}}return{du,retard:Math.max(0,du-p),reste:Math.max(0,(nb-p)*m),fini:nb>0&&p>=nb,next}}
 function contratA(vid,d){if(!vid||!d)return null;return S.contrats.filter(r=>r.vehicule===vid&&r.statut!=='Annulé'&&r.date_dep&&r.date_dep<=d&&d<=(r.date_ret_reelle||(r.statut==='En cours'?today():r.date_ret)||r.date_dep)).sort((a,b)=>(b.date_dep||'').localeCompare(a.date_dep||''))[0]||null}
 function seqDevis(){const y='D'+new Date().getFullYear()+'-';let m=0;S.devis.forEach(c=>{if((c.numero||'').startsWith(y))m=Math.max(m,+c.numero.slice(y.length)||0)});return y+String(m+1).padStart(4,'0')}
-function libre(vid,a,b,skip){return!S.contrats.some(r=>r.id!==skip&&r.vehicule===vid&&r.statut!=='Annulé'&&r.statut!=='Terminé'&&r.date_dep&&r.date_dep<=b&&a<=(r.date_ret_reelle||r.date_ret||r.date_dep))}
+function libre(vid,a,b,skip){return!S.contrats.some(r=>r.id!==skip&&r.vehicule===vid&&r.statut!=='Annulé'&&r.statut!=='Terminé'&&r.date_dep&&r.date_dep<=b&&a<=(r.date_ret_reelle||(r.statut==='En cours'?[r.date_ret||r.date_dep,today()].sort()[1]:r.date_ret)||r.date_dep))}
 function alertes(){const c=cfg(),t=today(),A=[];const push=(g,txt,lvl,open)=>A.push({g,txt,lvl,open});
  S.contrats.filter(r=>r.statut==='En cours'&&r.date_ret&&r.date_ret<t).forEach(r=>push('Retours en retard',matV(r.vehicule)+' — '+nomC(r.client)+' — prévu le '+fd(r.date_ret),'bad','contrats:'+r.id));
  latest('papiers',p=>p.vehicule+'|'+p.type,p=>p.fin).filter(p=>p.fin&&p.fin<=addD(t,+c.alerte_papier||30)).forEach(p=>push(p.type||'Papier',matV(p.vehicule)+' — '+(p.fin<t?'expiré le ':'expire le ')+fd(p.fin),p.fin<t?'bad':'or','papiers:'+p.id));
@@ -227,11 +228,11 @@ contrats:{t:'Réservations / Contrats',one:'un contrat',sort:(a,b)=>(b.date_dep|
  f:[['numero','N° contrat','ro'],['statut','Statut','select',['En cours','Réservation','Terminé','Annulé']],['client','Client / Conducteur *','pick:clients'],['client2','2e conducteur (facultatif)','pick:clients'],['payeur','Facturé à (société, si différent)','pick:clients'],['vehicule','Véhicule *','pick:vehicules'],
   ['date_dep','Date de départ','date'],['h_dep','Heure départ','time'],['date_ret','Retour prévu','date'],['h_ret','Heure retour','time'],['date_ret_reelle','Retour réel','date'],
   ['prix','Prix / jour (DH)','number'],['frais','Frais (livraison…)','number'],['remise','Remise (DH)','number'],['_jours','Nombre de jours','calc'],['_total','Total','calc'],['_reste','Reste à payer','calc'],
-  ['avance','Payé maintenant (DH)','number','new'],['mode','Mode de paiement','select',MODE,'new'],['caution','Caution (DH)','number'],
+  ['avance','Avance / payé maintenant (DH)','number',null,'new'],['mode','Mode de paiement','select',MODE,'new'],['caution','Caution (DH)','number'],
   ['km_dep','Km départ','number'],['km_ret','Km retour','number'],['carb_dep','Carburant départ','select',CARB],['carb_ret','Carburant retour','select',CARB],
   ['lieu','Lieu de livraison'],['lieu_ret','Lieu de reprise'],['radio','Poste radio','select',['Oui','Non']],['prolongation','Prolongation'],['agence','Agence','ref:agences'],['agent','Agent','ref:agents'],['notes','Notes / état du véhicule','textarea'],['scans','Photos (état du véhicule, contrat signé)','scans',['Avant','Arrière','Côté gauche','Côté droit','Contrat signé']]],
- title:r=>(r.numero||'')+' · '+(nomC(r.client)||'?'),sub:r=>matV(r.vehicule)+' · '+fd(r.date_dep)+' → '+fd(finC(r))+' · '+dh(total(r)),
- badge:r=>{const t=today();if(r.statut==='En cours'&&r.date_ret&&r.date_ret<t)return['En retard','bad'];const re=reste(r);if(r.statut==='Terminé'&&re>0.5)return['Reste '+dh(re),'bad'];return[r.statut||'',r.statut==='En cours'?'or':r.statut==='Terminé'?'ok':'']},need:'client'},
+ title:r=>(r.numero||'')+' · '+(nomC(r.client)||'?'),sub:r=>{const j=jours(r);return matV(r.vehicule)+' · '+fd(r.date_dep)+' → '+fd(finC(r))+(j?' · '+j+' j':'')+' · '+dh(total(r))},
+ badge:r=>{const t=today();if(r.statut==='En cours'&&r.date_ret&&r.date_ret<t)return['Retard +'+Math.round((D(t)-D(r.date_ret))/864e5)+' j','bad'];const re=reste(r);if(r.statut==='Terminé'&&re>0.5)return['Reste '+dh(re),'bad'];return[r.statut||'',r.statut==='En cours'?'or':r.statut==='Terminé'?'ok':'']},need:'client'},
 paiements:{t:'Paiements',one:'un paiement',sort:(a,b)=>(b.date||'').localeCompare(a.date||''),
  f:[['date','Date','date'],['contrat','Contrat *','ref:contrats'],['montant','Montant (DH) *','number'],['mode','Mode','select',MODE],['note','Note']],
  title:r=>dh(r.montant),sub:r=>{const c=by('contrats',r.contrat);return fd(r.date)+' · '+(c?LAB.contrats(c):'')+' · '+(r.mode||'')},badge:()=>null,need:'contrat'},
@@ -395,6 +396,7 @@ function setView(){const c=cfg();return`<div class="bar"><h2>Paramètres</h2></d
  <label class="w">Conditions générales (page 2 du contrat). Une ligne qui commence par « 1 - », « 2 - »… devient un titre.<textarea name="conditions" rows="10">${esc(c.conditions)}</textarea></label></div>
  <div class="foot"><button class="btn">Enregistrer</button><button class="btn sec" type="button" onclick="this.form.conditions.value=window.JLM_COND">Remettre les conditions d'origine</button></div></form>
  <h3 class="sec">Mot de passe</h3><form id="pwc" class="box"><div class="fg"><label>Mot de passe actuel<input type="password" name="old" autocomplete="current-password"></label><label>Nouveau mot de passe (8+)<input type="password" name="n1" autocomplete="new-password"></label><label>Confirmer<input type="password" name="n2" autocomplete="new-password"></label></div><div class="foot"><button class="btn">Changer le mot de passe</button></div><p class="note">Compte : ${esc(user&&user.email||'')}. L'application se déconnecte toute seule après 30 minutes sans utilisation.</p></form>
+ <h3 class="sec">Lecture automatique des documents (IA Google Gemini)</h3><form id="iaf" class="box"><p class="note">Permet de remplir la fiche client à partir des photos de la CIN, du permis et du passeport. Clé à créer sur aistudio.google.com (bouton « Get API key »).</p><div class="fg"><label class="w">Clé API Gemini<input name="key" autocomplete="off" value="${esc((S.config.find(x=>x.id==='ia')||{}).key||'')}"></label><label class="w">Modèle<input name="model" value="${esc((S.config.find(x=>x.id==='ia')||{}).model||'gemini-flash-latest')}"></label></div><div class="foot"><button class="btn">Enregistrer</button></div><p class="note">État : ${iaCfg()?'activé ✓':'non configuré'}</p></form>
  <h3 class="sec">Google Sheets (mise à jour automatique)</h3><form id="syncf" class="box"><p class="note">Chaque enregistrement dans l'application est envoyé automatiquement vers votre feuille Google Sheets.</p><div class="fg"><label class="w">Adresse du script Google (https://script.google.com/macros/s/…/exec)<input name="url" value="${esc((S.config.find(x=>x.id==='sync')||{}).url||'')}"></label><label class="w">Clé secrète<input name="key" value="${esc((S.config.find(x=>x.id==='sync')||{}).key||'')}"></label></div><div class="foot"><button class="btn">Enregistrer</button><button class="btn sec" type="button" data-dl="syncall">Tout envoyer maintenant</button></div><p class="note">État : ${syncCfg()?'activé ✓':'non configuré'}</p></form>
  <h3 class="sec">Importer des données</h3><div class="box"><p class="note">Pour importer un fichier préparé (JLM_CAR_import.json). Les éléments déjà importés sont mis à jour, pas dupliqués.</p><label class="btn sec" style="display:inline-grid;place-items:center">Choisir le fichier…<input type="file" id="impf" accept=".json,application/json" hidden></label><p class="note" id="impst">${esc(UI.imp||'')}</p></div>
  <h3 class="sec">Sauvegarde</h3><div class="box"><p>Toutes les données sont enregistrées dans votre compte Google (Firebase), sans limite de lignes. Vous pouvez aussi télécharger une copie complète (fichier JSON) à garder de côté.</p><div class="acts"><button class="btn" data-dl="xlsx">Sauvegarde Excel (pour OneDrive)</button><button class="btn" data-dl="docs">Sauvegarde des documents (ZIP)</button><button class="btn sec" data-dl="backup">Sauvegarde complète (JSON)</button></div><p class="note">Sur iPhone : après le téléchargement, choisissez « Enregistrer dans Fichiers » puis le dossier OneDrive. Le fichier Excel contient toutes les informations ; le fichier ZIP contient toutes les photos (CIN, permis, passeport, carte grise, assurance, PV…) rangées par dossier.</p>${bkLine()}${docLine()}
@@ -449,13 +451,14 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-open],[d
  else if(b.dataset.fact){const f=by('factures',b.dataset.fact);const L=(f.contrats||[]).map(id=>by('contrats',id)).filter(Boolean);if(L.length)factureContrats(L,f.payeur);else toast('Contrats introuvables')}
  else if(b.dataset.chip){UI.chip.contrats=b.dataset.chip;render()}
  else if(b.dataset.dl==='jour'){const d=UI.day||today();dl('Feuille_du_jour_'+d+'.html',docHtml('Feuille du jour — '+fd(d),dayTables(dayData(d))))}
- else if(b.dataset.dl==='backup'){const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>!['securite','backup','backup_docs','sync'].includes(x.id));dl('JLM_CAR_sauvegarde_'+today()+'.json',JSON.stringify(o,null,1)).then(x=>{if(x)markBk()})}
+ else if(b.dataset.dl==='backup'){const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>!['securite','backup','backup_docs','sync','ia'].includes(x.id));dl('JLM_CAR_sauvegarde_'+today()+'.json',JSON.stringify(o,null,1)).then(x=>{if(x)markBk()})}
  else if(b.dataset.dl==='xlsx')excel();
  else if(b.dataset.dl==='docs')docsZip();
  else if(b.dataset.dl==='syncall')syncAll();});
 $('#main').addEventListener('change',e=>{const t=e.target;if(t.id==='impf'){importFile(t);return}if(t.id==='dc'){UI.dc=t.value;render()}else if(t.id==='ysel'){UI.y=t.value;render()}});
 $('#main').addEventListener('input',e=>{const t=e.target;if(t.id==='q'){UI.q[t.dataset.col]=t.value;render()}else if(t.id==='psm'||t.id==='psd'){UI.ps={m:$('#psm').value,d:$('#psd').value};render()}else if(t.id==='dd'){UI.day=t.value;render()}else if(t.id==='ps0'){UI.ps0=t.value||today();render()}else if(t.id==='da'||t.id==='db'){UI[t.id]=t.value;render()}});
-$('#main').addEventListener('submit',async e=>{if(e.target.id==='syncf'){e.preventDefault();const f=e.target.elements;const url=f.url.value.trim(),key=f.key.value.trim();if(url&&!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)){toast('Adresse invalide : elle doit finir par /exec');return}await save('config','sync',{url,key});toast('Enregistré');if(url&&key)setTimeout(syncAll,500);return}
+$('#main').addEventListener('submit',async e=>{if(e.target.id==='iaf'){e.preventDefault();const f=e.target.elements;await save('config','ia',{key:f.key.value.trim(),model:f.model.value.trim()||'gemini-flash-latest'});toast('Enregistré');render();return}
+ if(e.target.id==='syncf'){e.preventDefault();const f=e.target.elements;const url=f.url.value.trim(),key=f.key.value.trim();if(url&&!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)){toast('Adresse invalide : elle doit finir par /exec');return}await save('config','sync',{url,key});toast('Enregistré');if(url&&key)setTimeout(syncAll,500);return}
  if(e.target.id==='pwc'){e.preventDefault();const f=e.target.elements;
   if(f.n1.value.length<8){toast('8 caractères minimum');return}if(f.n1.value!==f.n2.value){toast('Les deux mots de passe sont différents');return}
   try{await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,f.old.value));await updatePassword(auth.currentUser,f.n1.value);e.target.reset();toast('Mot de passe changé')}catch(err){toast(err&&err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'?'Mot de passe actuel incorrect':'Erreur : '+(err.code||''))}return}
@@ -528,13 +531,43 @@ function syncPost(payload){const c=syncCfg();if(!c)return Promise.resolve(false)
 function syncLater(col,id){if(!syncCfg()||!SYNC_COLS.includes(col))return;syncQ.set(col+'|'+id,[col,id]);clearTimeout(syncT);syncT=setTimeout(syncFlush,1500)}
 function syncFlush(){const items=[...syncQ.values()].map(([col,id])=>{const r=by(col,id);return r?{sheet:sheetName(col),id,row:rowFor(col,r)}:{sheet:sheetName(col),id,deleted:true}});syncQ.clear();
  const touched=new Set(items.map(i=>i.sheet));const extra=[];if(touched.has(sheetName('paiements'))||touched.has(sheetName('contrats'))){S.contrats.forEach(r=>extra.push({sheet:sheetName('contrats'),id:r.id,row:rowFor('contrats',r)}));S.clients.forEach(r=>extra.push({sheet:sheetName('clients'),id:r.id,row:rowFor('clients',r)}))}
- syncPost({items:[...items,...extra],replace:{'Crédit clients':creditRows()}})}
-async function syncAll(){if(!syncCfg()){toast('Renseignez d\'abord l\'adresse et la clé Google Sheets');return}toast('Synchronisation complète…');const sheets={};SYNC_COLS.forEach(c=>{sheets[sheetName(c)]=S[c].map(r=>({id:r.id,row:rowFor(c,r)}))});const ok=await syncPost({full:sheets,replace:{'Crédit clients':creditRows()}});toast(ok?'Envoyé à Google Sheets — ouvrez la feuille pour vérifier':'Échec de l\'envoi (Internet ?)')}
+ syncPost({items:[...items,...extra],replace:extraSheets()})}
+function extraSheets(){return{'Crédit clients':creditRows(),'Factures':factRows(),'Feuille du jour':jourRows(today()),'Alertes':alertes().map(a=>({'Type':a.g,'Détail':a.txt}))}}
+async function syncAll(){if(!syncCfg()){toast('Renseignez d\'abord l\'adresse et la clé Google Sheets');return}toast('Synchronisation complète…');const sheets={};SYNC_COLS.forEach(c=>{sheets[sheetName(c)]=S[c].map(r=>({id:r.id,row:rowFor(c,r)}))});const ok=await syncPost({full:sheets,replace:extraSheets()});toast(ok?'Envoyé à Google Sheets — ouvrez la feuille pour vérifier':'Échec de l\'envoi (Internet ?)')}
+function factRows(){const tva=(+cfg().tva||20)/100;return[...S.factures].sort((a,b)=>(a.numero||'').localeCompare(b.numero||'')).map(f=>{const C=(f.contrats||[]).map(id=>by('contrats',id)).filter(Boolean),ttc=sum(C,total),ht=ttc/(1+tva),r2=x=>Math.round(x*100)/100;return{'N° facture':f.numero||'','Date':fd(f.date),'Client / Société':nomC(f.payeur)||(C[0]?nomC(payeur(C[0])):''),'Contrats':C.map(c=>c.numero).join(', '),'Véhicules':C.map(c=>matV(c.vehicule)).join(', '),'Total HT (DH)':r2(ht),'TVA (DH)':r2(ttc-ht),'Total TTC (DH)':r2(ttc),'Payé (DH)':r2(sum(C,paye)),'Reste (DH)':r2(sum(C,reste))}})}
+function jourRows(d){const x=dayData(d),L=[];const c=(t,r)=>L.push({'Rubrique':t,'N° / Date':r.numero||'','Client':nomC(r.client),'Véhicule':matV(r.vehicule),'Période':fd(r.date_dep)+' → '+fd(finC(r)),'Jours':jours(r),'Montant (DH)':total(r),'Reste (DH)':reste(r)});
+ x.dep.forEach(r=>c('Départ',r));x.ret.forEach(r=>c('Retour',r));x.enc.forEach(r=>c('En cours',r));
+ x.pay.forEach(p=>{const k=by('contrats',p.contrat)||{};L.push({'Rubrique':'Paiement reçu','N° / Date':k.numero||'','Client':nomC(k.client),'Véhicule':matV(k.vehicule),'Période':p.mode||'','Jours':'','Montant (DH)':+p.montant||0,'Reste (DH)':''})});
+ x.dep2.forEach(p=>L.push({'Rubrique':'Dépense','N° / Date':p.categorie||'','Client':p.note||'','Véhicule':matV(p.vehicule),'Période':p.mode||'','Jours':'','Montant (DH)':+p.montant||0,'Reste (DH)':''}));return L}
+/* ---------- lecture IA des documents (Gemini) ---------- */
+function iaCfg(){const c=S.config.find(x=>x.id==='ia')||{};return c.key?c:null}
+let ocrBusy=false;
+async function runOcr(form,auto){const c=iaCfg();if(!c){if(!auto)toast('Configurez d\'abord la clé Gemini dans Paramètres');return}if(ocrBusy)return;
+ const h=form.elements.scans;let sc={};try{sc=JSON.parse(h&&h.value||'{}')}catch(_){}
+ const ids=Object.entries(sc).filter(([,x])=>x&&x.id&&x.ct!=='application/pdf');if(!ids.length){if(!auto)toast('Scannez d\'abord la CIN, le permis ou le passeport');return}
+ ocrBusy=true;toast('Lecture des documents…');
+ try{const imgs=[];for(const[k,x]of ids){const d=await getFile(x.id);if(d)imgs.push({k,d})}
+  const prompt='Tu lis des documents d\'identité marocains ou étrangers (carte nationale CIN recto/verso, permis de conduire recto/verso, passeport). Réponds UNIQUEMENT avec un objet JSON contenant ces clés (chaîne vide si l\'information est absente ou illisible) : nom, prenom, cin, cin_date, cin_lieu, permis, permis_date, permis_lieu, naissance, nationalite, adresse. Règles : écrire en français et en lettres latines MAJUSCULES pour nom, prenom et les lieux (translittérer l\'arabe) ; cin = numéro de la CIN, ou à défaut numéro du passeport ; cin_date et cin_lieu = date et lieu de délivrance de ce document ; permis = numéro du permis ; dates au format AAAA-MM-JJ ; naissance = date de naissance ; nationalite au féminin en français (ex. Marocaine, Française) ; adresse = adresse complète écrite au verso de la CIN. N\'invente rien.';
+  const parts=[{text:prompt}];imgs.forEach(i=>{parts.push({text:'Document : '+i.k});parts.push({inline_data:{mime_type:'image/jpeg',data:i.d.split(',')[1]}})});
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model||'gemini-flash-latest')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c.key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})});
+  const j=await res.json().catch(()=>({}));if(!res.ok)throw{message:'Gemini : '+((j.error&&j.error.message)||('erreur '+res.status)).slice(0,140)};
+  const txt=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('').replace(/^```(?:json)?|```$/g,'').trim();
+  let o;try{o=JSON.parse(txt)}catch(_){throw{message:'Réponse illisible, réessayez'}}if(Array.isArray(o))o=o[0]||{};
+  let n=0;['nom','prenom','cin','cin_date','cin_lieu','permis','permis_date','permis_lieu','naissance','nationalite','adresse'].forEach(k=>{const el=form.elements[k];let v=o[k];if(!el||v==null)return;v=String(v).trim();if(!v)return;if(el.type==='date'&&!/^\d{4}-\d{2}-\d{2}$/.test(v))return;if(el.value.trim())return;el.value=v;n++});
+  toast(n?n+' champ(s) rempli(s) — vérifiez puis Enregistrer':'Aucun nouveau champ à remplir')}
+ catch(err){toast(err&&err.message?err.message:'Lecture impossible (Internet ?)')}finally{ocrBusy=false}}
+/* ---------- après un nouveau contrat ---------- */
+function afterNew(rec){const m=document.createElement('div');m.className='mod';
+ m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>Contrat N° ${esc(rec.numero||'')} enregistré</h3><button class="x" type="button" data-x aria-label="Fermer">✕</button></header><div class="acts" style="flex-direction:column;align-items:stretch"><button class="btn or" type="button" data-a="print">Imprimer le contrat</button><button class="btn or" type="button" data-a="printc">Contrat + conditions</button><button class="btn" type="button" data-a="fact">Facture</button><button class="btn sec" type="button" data-x>Fermer</button></div></div>`;
+ $('#mods').appendChild(m);document.body.style.overflow='hidden';
+ const close=()=>{m.remove();if(!stack.length)document.body.style.overflow=''};
+ m.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.hasAttribute('data-x'))){close();return}if(!b)return;const c=by('contrats',rec.id)||rec;if(b.dataset.a==='print'||b.dataset.a==='printc')printContrat(c,b.dataset.a==='printc');else if(b.dataset.a==='fact')factureContrats([c],null)})}
 async function excel(){toast('Préparation du fichier Excel…');try{await loadX()}catch(_){toast('Impossible de préparer Excel (Internet ?)');return}
  const wb=XLSX.utils.book_new();
  COLS.filter(c=>SC[c]).forEach(c=>{const sc=SC[c];const rows=[...S[c]].sort(sc.sort||((a,b)=>(a.created||0)-(b.created||0))).map(r=>rowFor(c,r));
   const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Vide:''}]);XLSX.utils.book_append_sheet(wb,ws,sheetName(c))});
  const cr=creditRows();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cr.length?cr:[{Vide:''}]),'Crédit clients');
+ [['Factures',factRows()],['Feuille du jour',jourRows(today())],['Alertes',alertes().map(a=>({'Type':a.g,'Détail':a.txt}))]].forEach(([n,rw])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rw.length?rw:[{Vide:''}]),n));
  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});if(await dl('JLM_CAR_sauvegarde_'+today()+'.xlsx',buf))markBk()}
 
 /* ---------- formulaires ---------- */
@@ -559,7 +592,7 @@ async function doScan(inp){const f=inp.files&&inp.files[0];if(!f)return;const sl
  try{let d,ct;if(f.type==='application/pdf'){d=await rdUrl(f);ct='application/pdf';if(d.length>950000)throw{message:'PDF trop lourd (max ~700 Ko). Prenez plutôt une photo.'}}
   else{ct='image/jpeg';for(const[m,q]of[[1600,.75],[1300,.68],[1000,.6],[800,.55]]){d=await toUrl(f,m,q);if(d.length<900000)break}if(d.length>950000)throw{message:'Image trop lourde'}}
   const id=uid();await setDoc(doc(fdb,'fichiers',id),{data:d,ct,created:Date.now()});FC[id]=d;
-  const v=JSON.parse(h.value||'{}');v[slot.dataset.k]={id,ct};h.value=JSON.stringify(v);slot.outerHTML=slotHtml(slot.dataset.k,v[slot.dataset.k]);toast('Document ajouté — appuyez sur Enregistrer')}
+  const v=JSON.parse(h.value||'{}');v[slot.dataset.k]={id,ct};h.value=JSON.stringify(v);slot.outerHTML=slotHtml(slot.dataset.k,v[slot.dataset.k]);toast('Document ajouté — appuyez sur Enregistrer');return true}
  catch(err){slot.classList.remove('busy');toast(err&&err.message?err.message:'Échec de l\'envoi')}finally{inp.value=''}}
 function rmScan(b){const slot=b.closest('.slot'),h=slot.closest('.w').querySelector('input[type=hidden]');const v=JSON.parse(h.value||'{}');delete v[slot.dataset.k];h.value=JSON.stringify(v);slot.outerHTML=slotHtml(slot.dataset.k,null)}
 document.addEventListener('click',async e=>{const im=e.target.closest('img[data-view]');if(im&&im.src.startsWith('data:image/jpeg')){const v=document.createElement('div');v.className='mod view';v.innerHTML='<img alt="">';v.querySelector('img').src=im.src;v.onclick=()=>v.remove();document.body.appendChild(v);return}
@@ -569,23 +602,25 @@ function readForm(form,col){const o={};SC[col].f.forEach(([n,,t='text'])=>{if(t=
 function openForm(col,rec,onSaved,preset){const s=SC[col],isNew=!rec;const r=rec?{...rec}:{...defaults(col),...(preset||{})};
  const m=document.createElement('div');m.className='mod';
  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>${isNew?'Ajouter '+s.one:esc(s.title(r))}</h3><button class="x" type="button" data-x aria-label="Fermer">✕</button></header>
- ${!isNew&&col==='contrats'?`<div class="acts"><button class="btn or" type="button" data-a="print">Contrat à imprimer</button><button class="btn" type="button" data-a="fact">Facture</button><button class="btn sec" type="button" data-a="pay">+ Paiement</button>${r.statut==='En cours'?'<button class="btn sec" type="button" data-a="ret">Retour du véhicule</button>':''}</div>`:''}
+ ${!isNew&&col==='contrats'?`<div class="acts"><button class="btn or" type="button" data-a="print">Imprimer le contrat</button><button class="btn or" type="button" data-a="printc">Contrat + conditions</button><button class="btn" type="button" data-a="fact">Facture</button><button class="btn sec" type="button" data-a="pay">+ Paiement</button>${r.statut==='En cours'?'<button class="btn sec" type="button" data-a="ret">Retour du véhicule</button>':''}</div>`:''}
  ${!isNew&&col==='devis'?`<div class="acts"><button class="btn or" type="button" data-a="pdevis">Imprimer le devis</button><button class="btn" type="button" data-a="conv">Convertir en contrat</button></div>`:''}
  ${!isNew&&col==='traites'?`<div class="acts"><button class="btn or" type="button" data-a="tpay">Échéance payée (+1)</button></div>`:''}
  ${!isNew&&col==='clients'?`<div class="acts"><button class="btn or" type="button" data-a="newc">+ Nouveau contrat pour ce client</button><button class="btn sec" type="button" data-a="factg">Facture groupée (non soldés)</button></div>`:''}
+ ${col==='clients'?`<div class="acts"><button class="btn sec" type="button" data-a="ocr">Remplir depuis CIN / permis / passeport</button></div><p class="note" style="margin-top:-4px">Scannez d'abord les documents (en bas), les champs vides se remplissent automatiquement.</p>`:''}
  <form novalidate><div class="dup"></div><div class="fg">${s.f.map(f=>fieldHtml(f,r,isNew)).join('')}</div><div class="extra">${extra(col,r,isNew)}</div>
  <div class="foot"><button class="btn">Enregistrer</button>${isNew?'':'<button class="btn red" type="button" data-del>Supprimer</button>'}</div></form></div>`;
  $('#mods').appendChild(m);stack.push(m);document.body.style.overflow='hidden';
- const form=m.querySelector('form');const close=()=>{m.remove();stack.splice(stack.indexOf(m),1);if(!stack.length)document.body.style.overflow=''};
+ const form=m.querySelector('form');form.dataset.col=col;form.dataset.rid=r.id||'';const close=()=>{m.remove();stack.splice(stack.indexOf(m),1);if(!stack.length)document.body.style.overflow=''};
  const lv=()=>live(col,form,r,isNew);lv();
  form.addEventListener('input',e=>{if(e.target.classList.contains('pq'))pickSearch(e.target);lv()});
- form.addEventListener('change',e=>{if(e.target.dataset.scan!==undefined){doScan(e.target);return}lv()});
+ form.addEventListener('change',e=>{if(e.target.dataset.scan!==undefined){doScan(e.target).then(ok=>{if(ok&&col==='clients'&&iaCfg())runOcr(form,true).then(lv)});return}lv()});
  m.addEventListener('click',async e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.hasAttribute('data-x'))){close();return}if(!b)return;
   if(b.dataset.pk){const p=b.closest('.pick');p.querySelector('input[type=hidden]').value=b.dataset.pk;p.querySelector('.pq').value=b.textContent;p.querySelector('.pr').innerHTML='';if(col==='contrats'&&p.dataset.col==='vehicules'){const v=by('vehicules',b.dataset.pk),pe=form.elements.prix,ke=form.elements.km_dep;if(v&&pe&&!pe.value&&v.prix)pe.value=v.prix;if(v&&ke&&!ke.value&&v.km)ke.value=v.km}lv();return}
   if(b.dataset.nw){const p=b.closest('.pick');const c=p.dataset.col;openForm(c,null,(id,o)=>{p.querySelector('input[type=hidden]').value=id;p.querySelector('.pq').value=LAB[c]({id,...o});p.querySelector('.pr').innerHTML='';lv()},c==='clients'?{nom:p.querySelector('.pq').value}:{matricule:p.querySelector('.pq').value});return}
   if(b.hasAttribute('data-rmscan')){rmScan(b);return}
   if(b.hasAttribute('data-del')){if(b.dataset.c){await del(col,r.id);toast('Supprimé');close()}else{b.dataset.c=1;b.textContent='Confirmer la suppression'}return}
-  if(b.dataset.a==='print'){printContrat(by('contrats',r.id)||r);return}
+  if(b.dataset.a==='ocr'){runOcr(form,false).then(lv);return}
+  if(b.dataset.a==='print'||b.dataset.a==='printc'){printContrat(by('contrats',r.id)||r,b.dataset.a==='printc');return}
   if(b.dataset.a==='fact'){factureContrats([by('contrats',r.id)||r],null);return}
   if(b.dataset.a==='factg'){const L=S.contrats.filter(c=>payeur(c)===r.id&&c.statut!=='Annulé'&&reste(c)>0.5);if(!L.length){toast('Aucun contrat non soldé');return}factureContrats(L,r.id);return}
   if(b.dataset.a==='pay'){const c=by('contrats',r.id)||r;openForm('paiements',null,null,{contrat:r.id,montant:Math.max(0,Math.round(reste(c)))});return}
@@ -608,15 +643,17 @@ function openForm(col,rec,onSaved,preset){const s=SC[col],isNew=!rec;const r=rec
   if(col==='contrats'){if(isNew&&avance>0)await save('paiements',uid(),{date:today(),contrat:id,montant:avance,mode:o.mode||'Espèces',note:'Versé à la signature',created:Date.now()}).catch(()=>{});
    const v=by('vehicules',o.vehicule);if(v&&o.km_ret&&+o.km_ret>(+v.km||0))await save('vehicules',v.id,{...v,km:+o.km_ret}).catch(()=>{})}
   if(col==='entretiens'){const v=by('vehicules',o.vehicule);if(v&&o.km&&+o.km>(+v.km||0))await save('vehicules',v.id,{...v,km:+o.km}).catch(()=>{})}
-  toast('Enregistré');close();if(onSaved)onSaved(id,doc)});
+  toast('Enregistré');close();if(onSaved)onSaved(id,doc);if(col==='contrats'&&isNew)afterNew({id,...doc})});
  if(isNew){const f=form.querySelector('input:not([readonly]):not([type=hidden]),select');if(f&&matchMedia('(min-width:760px)').matches)f.focus()}}
 
 function defaults(col){const t=today();return{contrats:{statut:'En cours',date_dep:t,h_dep:new Date().toTimeString().slice(0,5),date_ret:addD(t,1),mode:'Espèces',carb_dep:'Plein'},paiements:{date:t,mode:'Espèces'},depenses:{date:t,mode:'Espèces'},entretiens:{date:t},devis:{date:t,statut:'En attente',validite:7,date_dep:t,date_ret:addD(t,1)},infractions:{date:t,statut:'Non payée'},traites:{payees:0},accidents:{date:t,statut:'Ouvert'},papiers:{debut:t},clients:{type:'Particulier',nationalite:'Marocaine'},vehicules:{etat:'Disponible'}}[col]||{}}
 
 function pickSearch(inp){const p=inp.closest('.pick'),c=p.dataset.col,q=inp.value.toLowerCase().trim();p.querySelector('input[type=hidden]').value='';
  const out=p.querySelector('.pr');if(!q){out.innerHTML='';return}
- const rows=S[c].filter(x=>(SRCH[c]||LAB[c])(x).toLowerCase().includes(q)).slice(0,8);
- out.innerHTML=rows.map(x=>`<button type="button" data-pk="${esc(x.id)}">${esc(LAB[c](x))}</button>`).join('')+`<button type="button" class="nw" data-nw="1">+ ${c==='clients'?'Nouveau client':'Nouveau véhicule'} « ${esc(inp.value)} »</button>`+(c==='clients'&&rows.length?'':'')}
+ let rows=S[c].filter(x=>(SRCH[c]||LAB[c])(x).toLowerCase().includes(q)),hid=0;const fm=inp.closest('form');
+ if(c==='vehicules'&&fm&&fm.dataset.col==='contrats'){const st=fm.elements.statut?fm.elements.statut.value:'';if(st!=='Terminé'&&st!=='Annulé'){const a=(fm.elements.date_dep&&fm.elements.date_dep.value)||today(),b=(fm.elements.date_ret&&fm.elements.date_ret.value)||a;const n0=rows.length;rows=rows.filter(x=>x.etat!=='En panne'&&x.etat!=='Hors service'&&libre(x.id,a,b>=a?b:a,fm.dataset.rid));hid=n0-rows.length}}
+ rows=rows.slice(0,8);
+ out.innerHTML=(hid?`<p class="note">${hid} véhicule(s) déjà loué(s), réservé(s) ou en panne à ces dates : non affiché(s).</p>`:'')+rows.map(x=>`<button type="button" data-pk="${esc(x.id)}">${esc(LAB[c](x))}</button>`).join('')+`<button type="button" class="nw" data-nw="1">+ ${c==='clients'?'Nouveau client':'Nouveau véhicule'} « ${esc(inp.value)} »</button>`+(c==='clients'&&rows.length?'':'')}
 
 function live(col,form,r,isNew){
  if(col==='devis'){const o={...r,...readForm(form,col)};const set=(n,v)=>{const e=form.querySelector(`[data-calc="${n}"]`);if(e)e.textContent=v};const j=jours(o);set('_jours',j?j+' jour(s)':'—');set('_total',dh(total(o)));const pe=form.elements.prix;if(pe&&!pe.value){const v=by('vehicules',o.vehicule),c=by('categories',o.categorie);const p=(v&&v.prix)||(c&&c.prix);if(p)pe.value=p}}
@@ -624,7 +661,7 @@ function live(col,form,r,isNew){
  if(col==='contrats'){const o={...r,...readForm(form,col)};const j=jours(o),t=total(o),p=r.id?paye(o):0,av=isNew?(+o.avance||0):0;
   const set=(n,v)=>{const e=form.querySelector(`[data-calc="${n}"]`);if(e)e.textContent=v};set('_jours',j?j+' jour(s)':'—');set('_total',dh(t));set('_reste',dh(t-p-av));
   const v=by('vehicules',o.vehicule),dup=form.querySelector('.dup');let w='';
-  if(v&&S.contrats.some(c=>c.id!==r.id&&c.vehicule===v.id&&c.statut==='En cours')&&o.statut==='En cours')w='Attention : ce véhicule est déjà en location sur un autre contrat en cours.';
+  if(v&&o.statut!=='Terminé'&&o.statut!=='Annulé'&&o.date_dep&&!libre(v.id,o.date_dep,o.date_ret||o.date_dep,r.id))w='Attention : ce véhicule est déjà loué ou réservé sur ces dates.';
   const cl=by('clients',o.client);if(cl&&creditC(cl.id)>0.5)w+=(w?'<br>':'')+'Ce client a déjà un crédit de '+esc(dh(creditC(cl.id)))+'.';
   dup.innerHTML=w?`<div class="warn" style="margin-bottom:12px">${w}</div>`:''}
  if(col==='clients'){const o=readForm(form,col),dup=form.querySelector('.dup');const nm=((o.nom||'')+' '+(o.prenom||'')).trim().toLowerCase();
@@ -662,19 +699,87 @@ h2{font-size:12.5px;margin:8px 0 4px;background:#21499a;color:#fff;padding:3px 6
 @media print{.tb{display:none}body{padding:0}}</style></head><body><div class="tb"><button onclick="print()">Imprimer / PDF</button><button onclick="try{window.close()}catch(e){};setTimeout(function(){if(history.length>1)history.back();else location.href='${esc(location.href.split('#')[0])}'},250)">Fermer</button></div>
 <div class="hd"><img src="${IMG.logo}" alt="JLM CAR"><div><h1>${esc(title)}</h1></div><div class="r"><b>${esc(c.gerant)}</b><br>GSM : ${esc(c.gsm)}<br>ICE : ${esc(c.ice)}</div></div>${body}</body></html>`}
 function condHtml(t){return String(t||'').split(/\n+/).map(l=>/^\s*\d+\s*-/.test(l)?`<h3>${esc(l)}</h3>`:`<p>${esc(l)}</p>`).join('')}
-function printContrat(r){const c=cfg(),k1=by('clients',r.client)||{},k2=by('clients',r.client2)||{},v=by('vehicules',r.vehicule)||{},tva=(+c.tva||20)/100;
- const tt=total(r),ht=tt/(1+tva),pa=paye(r);
- const tr=(a,b,x,y)=>`<tr><th>${a}</th><td>${esc(b)}</td><th>${x}</th><td>${esc(y)}</td></tr>`;
- const drv=k=>`<table>${[['Nom',((k.nom||'')+' '+(k.prenom||'')).trim()],['Nationalité',k.nationalite],['Né(e) le',fd(k.naissance)],['Adresse Maroc',[k.adresse,k.ville].filter(Boolean).join(', ')],['Téléphone',k.tel],['Adresse étranger',k.adresse_etr],['Permis N°',k.permis],['Délivré le',fd(k.permis_date)],['À',k.permis_lieu],['CIN / Passeport',k.cin],['Délivré le',fd(k.cin_date)],['À',k.cin_lieu]].map(([a,b])=>`<tr><th style="width:38%">${a}</th><td>${esc(b||'')}</td></tr>`).join('')}</table>`;
- const body=`<table>${tr('N° contrat',r.numero||'','Prix / jour TTC',dh(r.prix))}${tr('Marque',((v.marque||'')+' '+(v.modele||'')).trim(),'Date livraison',fd(r.date_dep)+' '+(r.h_dep||''))}${tr('Immatriculation',v.matricule||'','Lieu livraison',r.lieu||'')}${tr('Kilométrage départ',r.km_dep??'','Date reprise',fd(r.date_ret)+' '+(r.h_ret||''))}${tr('Durée (jours)',String(jours(r)),'Lieu reprise',r.lieu_ret||'')}${tr('Poste radio',r.radio||'','Prolongation',r.prolongation||'')}${r.payeur?tr('Facturé à',nomC(r.payeur),'Caution',r.caution?dh(r.caution):''):''}</table>
- <div class="two"><div><h2>CONDUCTEUR 1</h2>${drv(k1)}<div class="sgb">Signature conducteur 1</div></div><div><h2>CONDUCTEUR 2</h2>${drv(r.client2?k2:{nom:r.conducteur2||''})}<div class="sgb">Signature conducteur 2</div></div></div>
- <div class="two" style="margin-top:8px"><div><img src="${IMG.voiture}" style="width:100%;border:1px solid #888"><table><tr><th>Carburant départ</th><td>${esc(r.carb_dep||'')}</td><th>Retour</th><td>${esc(r.carb_ret||'')}</td></tr><tr><th>Km retour</th><td colspan="3">${esc(r.km_ret??'')}</td></tr><tr><th>État véhicule</th><td colspan="3">${esc(r.notes||'')}</td></tr></table></div>
- <div><table><tr><th style="width:55%">Total HT</th><td class="num">${n2(ht)} DH</td></tr><tr><th>TVA ${esc(c.tva)}%</th><td class="num">${n2(tt-ht)} DH</td></tr><tr class="big"><th>Total TTC</th><td class="num"><b>${n2(tt)} DH</b></td></tr><tr><th>Avance / versé</th><td class="num">${n2(pa)} DH</td></tr><tr class="big"><th>Reste</th><td class="num"><b>${n2(tt-pa)} DH</b></td></tr>${r.caution&&!r.payeur?`<tr><th>Caution</th><td class="num">${n2(r.caution)} DH</td></tr>`:''}</table>
- <p style="font-size:10px">${esc(c.adresse)}, ${esc(c.ville)} | ${esc(c.gsm)}${c.tel2?' | '+esc(c.tel2):''}<br>${esc(c.email)} — Je reconnais avoir pris connaissance des conditions générales de location.</p></div></div>
- ${footer(c)}
- <div class="pb"></div><h2 style="text-align:center">TERMES ET CONDITIONS GÉNÉRALES DE LOCATION — ${esc(c.nom)}</h2><div class="cond">${condHtml(c.conditions)}</div>
- <div class="two" style="margin-top:8px"><div class="sgb" style="height:110px">Le Locataire — « Lu et approuvé, bon pour accord »</div><div class="sgb" style="height:auto">Le Loueur — ${esc(c.nom)} (cachet et signature)<br><img class="stamp" src="${IMG.cachet}"></div></div>${footer(c)}`;
- openDoc('Contrat_'+(r.numero||'')+'.html',docHtml('CONTRAT DE LOCATION N° '+(r.numero||''),body))}
+/* ---------- documents (nouveau modèle) ---------- */
+const DOC2_CSS=`
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#1e293b;background:#cbd5e1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;min-height:297mm;margin:12px auto;background:#fff;padding:9mm 10mm 8mm;position:relative;box-shadow:0 10px 30px rgba(15,23,42,.25);display:flex;flex-direction:column;gap:2.6mm}
+.hd{display:flex;align-items:center;gap:5mm;padding:4mm 5mm;border-radius:5mm;color:#fff;
+ background:linear-gradient(135deg,#0b1a4a 0%,#14286e 55%,#1d3a94 100%);border-bottom:1.6mm solid #f6c400;box-shadow:0 2mm 4mm rgba(11,26,74,.35),inset 0 1px 0 rgba(255,255,255,.2)}
+.logo{background:#fff;border-radius:3.5mm;padding:1.5mm;box-shadow:0 1.5mm 3mm rgba(0,0,0,.3);flex:none}
+.logo img{height:18mm;display:block;border-radius:2mm}
+.ttl{flex:1}
+.ttl small{display:block;font-size:8.5pt;letter-spacing:.25em;color:#f6c400;font-weight:700}
+.ttl h1{font-size:19pt;font-weight:800;letter-spacing:.02em;line-height:1.15}
+.num{display:inline-block;margin-top:1.5mm;background:linear-gradient(180deg,#ffd84a,#f2b800);color:#0b1a4a;font-weight:800;font-size:12pt;padding:1mm 4mm;border-radius:99px;box-shadow:0 1mm 2mm rgba(0,0,0,.3)}
+.co{text-align:right;font-size:8.5pt;line-height:1.5;opacity:.95}
+.co b{font-size:10.5pt}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm}
+.chip{border-radius:3.5mm;padding:2mm 3mm;background:linear-gradient(180deg,#ffffff,#f1f5f9);border:1px solid #e2e8f0;box-shadow:0 1mm 2.5mm rgba(15,23,42,.10)}
+.chip span{display:block;font-size:7.5pt;text-transform:uppercase;letter-spacing:.08em;color:#64748b;font-weight:700}
+.chip b{display:block;font-size:11pt;margin-top:.6mm}
+.chip i{font-style:normal;font-size:8pt;color:#475569}
+.chip.or{background:linear-gradient(180deg,#fffbe6,#fff1b8);border-color:#f6d860}
+.card{border-radius:4mm;border:1px solid #e2e8f0;background:#fff;box-shadow:0 1.2mm 3mm rgba(15,23,42,.10);overflow:hidden}
+.card h2{font-size:9pt;letter-spacing:.1em;text-transform:uppercase;color:#14286e;padding:1.5mm 3.5mm;background:linear-gradient(90deg,#e9eefb,#fff);border-bottom:1px solid #d6def3;display:flex;align-items:center;gap:2mm}
+.card h2:before{content:'';width:2.2mm;height:2.2mm;border-radius:50%;background:#f6c400;box-shadow:0 0 0 1mm #fff1b8}
+.kv{display:grid;grid-template-columns:repeat(2,1fr)}
+.kv.c3{grid-template-columns:repeat(3,1fr)}
+.kv div{padding:1.1mm 3.5mm;border-bottom:1px solid #f1f5f9}
+.kv div span{display:block;font-size:7pt;color:#64748b;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.kv div b{font-size:9.5pt;font-weight:600}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.row.r3{grid-template-columns:1.15fr .85fr}
+.plate{display:inline-flex;width:max-content;align-items:center;gap:1.5mm;border:1.5px solid #0f172a;border-radius:1.5mm;padding:.3mm 2mm;font-weight:800;letter-spacing:.06em;background:#fff;box-shadow:inset 0 -1px 0 #cbd5e1}
+.plate:before{content:'MA';font-size:6pt;color:#fff;background:#b91c1c;padding:.2mm 1mm;border-radius:.6mm}
+.car{padding:2mm 3mm;display:flex;gap:3mm;align-items:center}
+.car img{width:58%;border-radius:2mm;border:1px solid #e2e8f0}
+.car .kv{grid-template-columns:1fr;flex:1}
+.car .kv div{padding:1.2mm 0}
+.tot{padding:2.5mm 3.5mm;display:flex;flex-direction:column;gap:1mm}
+.tl{display:flex;justify-content:space-between;font-size:9.5pt;padding:.8mm 0;border-bottom:1px dashed #e2e8f0}
+.tl.big{margin-top:1mm;border:0;border-radius:3mm;padding:2.5mm 3mm;color:#fff;font-size:12pt;font-weight:800;background:linear-gradient(135deg,#0b1a4a,#1d3a94);box-shadow:0 1.5mm 3mm rgba(11,26,74,.35);border-left:2mm solid #f6c400}
+.tl.rest{border:0;border-radius:3mm;padding:2mm 3mm;font-weight:800;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca}
+.sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm}
+.sig div{border:1.5px dashed #94a3b8;border-radius:3.5mm;height:24mm;padding:1.5mm 3mm;font-size:8pt;color:#475569;font-weight:700;position:relative;background:#f8fafc}
+.sig img{position:absolute;right:2mm;bottom:1mm;height:17mm;opacity:.9}
+.ft{margin-top:auto;text-align:center;font-size:7.3pt;color:#64748b;border-top:1.2mm solid #f6c400;padding-top:2mm;line-height:1.55}
+.ft b{color:#1e293b}
+.legal{font-size:7.5pt;color:#475569;text-align:center}
+table.it{width:100%;border-collapse:separate;border-spacing:0;font-size:9.5pt}
+table.it th{background:linear-gradient(180deg,#14286e,#0b1a4a);color:#fff;text-align:left;padding:2.2mm 3mm;font-size:8pt;letter-spacing:.06em;text-transform:uppercase}
+table.it th:first-child{border-top-left-radius:3mm}table.it th:last-child{border-top-right-radius:3mm}
+table.it td{padding:2.6mm 3mm;border-bottom:1px solid #e2e8f0}
+table.it tr:nth-child(even) td{background:#f8fafc}
+.r{text-align:right}
+.words{border-radius:3.5mm;padding:3mm 4mm;background:linear-gradient(90deg,#fffbe6,#fff);border:1px solid #f6d860;font-size:9.5pt}
+.words b{color:#14286e}
+.pay{padding:2.5mm 3.5mm;font-size:9pt;line-height:1.7}
+@page{size:A4;margin:0}
+
+
+.tb{position:sticky;top:0;z-index:5;background:#0b1a4a;padding:8px;display:flex;gap:8px;border-bottom:3px solid #f6c400}.tb button{font:600 15px Arial;padding:10px 16px;border:0;border-radius:8px;background:#fff;color:#0b1a4a}
+.cond{columns:2;column-gap:5mm;font-size:7.6pt;line-height:1.38;padding:3mm 4mm;text-align:justify}.cond h3{font-size:8pt;color:#14286e;margin:1.6mm 0 .5mm;break-after:avoid}.cond h3:first-child{margin-top:0}.cond p{margin:0 0 .8mm}
+@media print{.tb{display:none}body{background:#fff}.page{margin:0;box-shadow:none;break-after:page;zoom:1!important}.page:last-child{break-after:auto}}`;
+function doc2(title,pages){const back=esc(location.href.split('#')[0]);return`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${DOC2_CSS}</style></head><body><div class="tb"><button onclick="print()">Imprimer / PDF</button><button onclick="try{window.close()}catch(e){};setTimeout(function(){if(history.length>1)history.back();else location.href='${back}'},250)">Fermer</button></div>${pages.map(x=>`<div class="page">${x}</div>`).join('')}
+<script>function fit(){var z=Math.min(1,(innerWidth-8)/812);document.querySelectorAll('.page').forEach(function(p){p.style.zoom=z})}fit();addEventListener('resize',fit);addEventListener('beforeprint',function(){document.querySelectorAll('.page').forEach(function(p){p.style.zoom=1})});addEventListener('afterprint',fit)<\/script></body></html>`}
+function hd2(c,title,num){return`<div class="hd"><div class="logo"><img src="${IMG.logo}" alt="JLM CAR"></div><div class="ttl"><small>${esc(c.nom||'JLM CAR')} · LOCATION DE VOITURES</small><h1>${esc(title)}</h1>${num?`<span class="num">${esc(num)}</span>`:''}</div><div class="co"><b>${esc(c.gerant)}</b><br>GSM : ${esc(c.gsm)}${c.tel2?'<br>'+esc(c.tel2).replace(/\|/g,'·'):''}<br>ICE : ${esc(c.ice)}</div></div>`}
+function ft2(c){return`<div class="ft"><b>${esc(c.titre)}</b> — ${esc(c.adresse)}, ${esc(c.ville)}${c.email?' — '+esc(c.email):''}<br>RC ${esc(c.rc)} · Patente ${esc(c.patente)} · IF ${esc(c.if_)} · CNSS ${esc(c.cnss)} · ICE ${esc(c.ice)}${c.rib?' · '+esc(c.banque)+' RIB '+esc(c.rib):''}</div>`}
+const kv2=(L,cls='')=>`<div class="kv ${cls}">${L.map(([a,b,raw])=>`<div><span>${esc(a)}</span><b>${raw?b:(b===''||b==null?'&nbsp;':esc(b))}</b></div>`).join('')}</div>`;
+const plate=m=>m?`<span class="plate">${esc(m)}</span>`:'&nbsp;';
+const card2=(t,inner,st='')=>`<div class="card" ${st?`style="${st}"`:''}><h2>${esc(t)}</h2>${inner}</div>`;
+const tl=(a,b,cls='')=>`<div class="tl ${cls}"><span>${a}</span>${cls?`<span>${b}</span>`:`<b>${b}</b>`}</div>`;
+function drv2(k){return kv2([['Nom et prénom',((k.nom||'')+' '+(k.prenom||'')).trim()],['Nationalité',k.nationalite||''],['Né(e) le',fd(k.naissance)],['Téléphone',[k.tel,k.tel2].filter(Boolean).join(' / ')],['CIN / Passeport',[k.cin,k.cin_date?'le '+fd(k.cin_date):'',k.cin_lieu?'à '+k.cin_lieu:''].filter(Boolean).join(' ')],['Permis N°',[k.permis,k.permis_date?'le '+fd(k.permis_date):'',k.permis_lieu?'à '+k.permis_lieu:''].filter(Boolean).join(' ')],['Adresse au Maroc',[k.adresse,k.ville].filter(Boolean).join(', ')],['Adresse à l’étranger',k.adresse_etr||'']])}
+function printContrat(r,withCond){const c=cfg(),k1=by('clients',r.client)||{},k2=r.client2?by('clients',r.client2):null,v=by('vehicules',r.vehicule)||{},tva=(+c.tva||20)/100;
+ const j=jours(r),tt=total(r),ht=tt/(1+tva),pa=paye(r),pr=+r.prix||0;
+ const chips=`<div class="chips"><div class="chip"><span>Départ</span><b>${esc(fd(r.date_dep)+(r.h_dep?' · '+r.h_dep:''))}</b><i>${esc(r.lieu||'—')}</i></div><div class="chip"><span>${r.date_ret_reelle?'Retour réel':'Retour prévu'}</span><b>${esc(fd(r.date_ret_reelle||r.date_ret)+(r.h_ret?' · '+r.h_ret:''))}</b><i>${esc(r.lieu_ret||'—')}</i></div><div class="chip"><span>Durée</span><b>${j} jour${j>1?'s':''}</b><i>Prolongation : ${esc(r.prolongation||'—')}</i></div><div class="chip or"><span>Prix / jour TTC</span><b>${pr?n2(pr)+' DH':'&nbsp;'}</b><i>Caution : ${r.caution?esc(n2(r.caution))+' DH':'—'}</i></div></div>`;
+ const veh=card2('Véhicule',kv2([['Marque / modèle',((v.marque||'')+' '+(v.modele||'')).trim()],['Immatriculation',plate(v.matricule),1],['Km départ',r.km_dep?r.km_dep+' km':''],['Carburant départ',r.carb_dep||''],['Poste radio',r.radio||''],[r.payeur?'Facturé à':'Km retour',r.payeur?nomC(r.payeur):(r.km_ret?r.km_ret+' km':'')]],'c3'));
+ const mt=card2('Montant',`<div class="tot">${tl(j+' jour'+(j>1?'s':'')+' × '+n2(pr),n2(j*pr)+' DH')}${+r.frais?tl('Frais',n2(r.frais)+' DH'):''}${+r.remise?tl('Remise','− '+n2(r.remise)+' DH'):''}${tl('Total HT',n2(ht)+' DH')}${tl('TVA '+esc(c.tva)+' %',n2(tt-ht)+' DH')}${tl('TOTAL TTC',n2(tt)+' DH','big')}${tl('Avance versée',n2(pa)+' DH')}${tl('Reste à payer',n2(Math.max(0,tt-pa))+' DH','rest')}</div>`);
+ const etat=card2('État du véhicule',`<div class="car"><img src="${IMG.voiture}" alt=""><div class="kv"><div><span>Carburant retour</span><b>${esc(r.carb_ret||'')||'&nbsp;'}</b></div>${r.payeur?`<div><span>Km retour</span><b>${r.km_ret?esc(r.km_ret)+' km':'&nbsp;'}</b></div>`:''}<div><span>Observations</span><b>${esc(r.notes||'')||'&nbsp;'}</b></div></div></div>`);
+ const sig=k2?`<div class="sig"><div>Conducteur 1<br><small style="font-weight:400">« Lu et approuvé »</small></div><div>Conducteur 2<br><small style="font-weight:400">« Lu et approuvé »</small></div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>`:`<div class="sig" style="grid-template-columns:1fr 1fr"><div>Le locataire<br><small style="font-weight:400">« Lu et approuvé »</small></div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>`;
+ const p1=`${hd2(c,'CONTRAT DE LOCATION','N° '+(r.numero||''))}${chips}${veh}${card2('Conducteur principal',drv2(k1))}${k2?card2('2ᵉ conducteur',kv2([['Nom et prénom',((k2.nom||'')+' '+(k2.prenom||'')).trim()],['CIN / Passeport',k2.cin||''],['Permis N°',k2.permis||''],['Téléphone',k2.tel||'']])):''}<div class="row r3">${etat}${mt}</div><p class="legal">Le locataire reconnaît avoir pris connaissance des conditions générales de location${withCond?' (au verso)':''} et les accepter.</p>${sig}${ft2(c)}`;
+ const p2=`${hd2(c,'CONDITIONS GÉNÉRALES','Contrat N° '+(r.numero||''))}<div class="card"><h2>Termes et conditions générales de location — ${esc(c.nom)}</h2><div class="cond">${condHtml(c.conditions)}</div></div><div class="sig" style="grid-template-columns:1fr 1fr"><div>Le locataire<br><small style="font-weight:400">« Lu et approuvé, bon pour accord »</small></div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>${ft2(c)}`;
+ openDoc('Contrat_'+(r.numero||'')+'.html',doc2('Contrat N° '+(r.numero||''),withCond?[p1,p2]:[p1]))}
 function printDevis(r){const c=cfg(),tva=(+c.tva||20)/100,P=by('clients',r.client)||{},v=by('vehicules',r.vehicule),cat=by('categories',r.categorie);const tt=total(r),ht=tt/(1+tva),j=jours(r);
  const body=`<table style="margin-bottom:8px"><tr><th>N° devis</th><td><b>${esc(r.numero||'')}</b></td><th>Date</th><td>${esc(fd(r.date))}</td></tr><tr><th>Validité</th><td colspan="3">${esc(r.validite||7)} jours</td></tr></table>
  <h2>CLIENT</h2><table><tr><th>Nom</th><td colspan="3">${esc(((P.nom||'')+' '+(P.prenom||'')).trim())}</td></tr><tr><th>${P.type==='Société'?'ICE':'CIN / Passeport'}</th><td>${esc(P.type==='Société'?(P.ice||''):(P.cin||''))}</td><th>Téléphone</th><td>${esc(P.tel||'')}</td></tr></table>
@@ -691,14 +796,14 @@ async function factureContrats(L,payerId){const c=cfg(),tva=(+c.tva||20)/100;con
  let tht=0,ttc=0,reg=0;const modes=new Set();
  const rows=L.map(r=>{const v=by('vehicules',r.vehicule)||{},tt=total(r),ht=tt/(1+tva),j=jours(r);tht+=ht;ttc+=tt;reg+=paye(r);S.paiements.filter(p=>p.contrat===r.id).forEach(p=>p.mode&&modes.add(p.mode));
   return`<tr><td>Location de véhicule ${esc(((v.marque||'')+' '+(v.modele||'')).trim())} (${esc(v.matricule||'')}) — contrat N° ${esc(r.numero||'')}<br>du ${esc(fd(r.date_dep))} au ${esc(fd(finC(r)))}${L.length>1||r.payeur?' — conducteur : '+esc(nomC(r.client)):''}</td><td class="num">${j}</td><td class="num">${n2(j?ht/j:ht)}</td><td class="num">${n2(ht)}</td></tr>`}).join('');
- const body=`<table style="margin-bottom:8px"><tr><th>N° facture</th><td><b>${esc(F.numero)}</b></td><th>Date</th><td>${esc(fd(F.date))}</td></tr></table>
- <h2>CLIENT</h2><table><tr><th>${soc?'Raison sociale':'Nom'}</th><td colspan="3">${esc(((P.nom||'')+' '+(P.prenom||'')).trim())}</td></tr><tr><th>${soc?'ICE':'CIN / Passeport'}</th><td>${esc(soc?(P.ice||''):(P.cin||''))}</td><th>Téléphone</th><td>${esc(P.tel||'')}</td></tr><tr><th>Adresse</th><td colspan="3">${esc([P.adresse,P.ville].filter(Boolean).join(', '))}</td></tr></table>
- <h2>DÉSIGNATION</h2><table><tr><th style="width:auto">Désignation</th><th class="num" style="width:9%">Jours</th><th class="num" style="width:16%">P.U. HT</th><th class="num" style="width:18%">Montant HT</th></tr>${rows}
- <tr class="tot"><td colspan="3" class="num">Total HT</td><td class="num">${n2(tht)} DH</td></tr><tr class="tot"><td colspan="3" class="num">TVA ${esc(c.tva)} %</td><td class="num">${n2(ttc-tht)} DH</td></tr><tr class="big"><td colspan="3" class="num"><b>TOTAL TTC</b></td><td class="num"><b>${n2(ttc)} DH</b></td></tr></table>
- <p><b>Arrêtée la présente facture à la somme de :</b> ${esc(lettres(ttc))} TTC.</p>
- <table><tr><th>Déjà réglé</th><td class="num">${n2(reg)} DH</td><th>Reste à payer</th><td class="num"><b>${n2(Math.max(0,ttc-reg))} DH</b></td></tr><tr><th>Mode de paiement</th><td colspan="3">${esc([...modes].join(', '))}</td></tr><tr><th>Règlement par virement</th><td colspan="3">Banque : ${esc(c.banque)} — RIB : ${esc(c.rib)}</td></tr></table>
- <div style="display:flex;justify-content:flex-end;margin-top:10px"><div style="text-align:center"><b>Cachet et signature de ${esc(c.nom)}</b><br><img class="stamp" src="${IMG.cachet}"></div></div>${footer(c)}`;
- openDoc('Facture_'+F.numero+'.html',docHtml('FACTURE N° '+F.numero,body))}
+ const nm=((P.nom||'')+' '+(P.prenom||'')).trim();
+ const rows2=L.map(r=>{const v=by('vehicules',r.vehicule)||{},tt=total(r),ht=tt/(1+tva),j=jours(r);return`<tr><td><b>Location ${esc(((v.marque||'')+' '+(v.modele||'')).trim())}</b> ${v.matricule?`<span class="plate" style="font-size:8pt">${esc(v.matricule)}</span>`:''}<br><small style="color:#64748b">Contrat N° ${esc(r.numero||'')} · du ${esc(fd(r.date_dep))} au ${esc(fd(finC(r)))}${L.length>1||r.payeur?' · conducteur : '+esc(nomC(r.client)):''}</small></td><td class="r">${j}</td><td class="r">${n2(j?ht/j:ht)}</td><td class="r">${n2(ht)}</td></tr>`}).join('');
+ const pg=`${hd2(c,'FACTURE','N° '+F.numero)}<div class="row">${card2('Émetteur',kv2([['Société',c.titre],['Gérant',c.gerant],['ICE',c.ice],['RC / IF',(c.rc||'')+' / '+(c.if_||'')]]))}${card2('Facturé à',kv2([[soc?'Raison sociale':'Client',nm],[soc?'ICE':'CIN / Passeport',soc?(P.ice||''):(P.cin||'')],['Adresse',[P.adresse,P.ville].filter(Boolean).join(', ')],['Date de facture',fd(F.date)]]))}</div>
+ <table class="it"><thead><tr><th>Désignation</th><th class="r">Jours</th><th class="r">P.U. HT</th><th class="r">Total HT</th></tr></thead><tbody>${rows2}</tbody></table>
+ <div class="row r3"><div style="display:flex;flex-direction:column;gap:3mm"><div class="words">Arrêtée la présente facture à la somme de :<br><b>${esc(lettres(ttc))} TTC</b></div>${card2('Règlement',`<div class="pay">Mode : ${esc([...modes].join(', ')||'—')}<br>Banque : <b>${esc(c.banque)}</b><br>RIB : <b>${esc(c.rib)}</b></div>`)}</div>
+ ${card2('Total',`<div class="tot">${tl('Total HT',n2(tht)+' DH')}${tl('TVA '+esc(c.tva)+' %',n2(ttc-tht)+' DH')}${tl('TOTAL TTC',n2(ttc)+' DH','big')}${tl('Déjà réglé',n2(reg)+' DH')}${tl('Reste dû',n2(Math.max(0,ttc-reg))+' DH','rest')}</div>`)}</div>
+ <div class="sig" style="grid-template-columns:2fr 1fr"><div style="border:0;background:none"></div><div>Cachet et signature<img src="${IMG.cachet}" alt=""></div></div>${ft2(c)}`;
+ openDoc('Facture_'+F.numero+'.html',doc2('Facture N° '+F.numero,[pg]))}
 
 /* ---------- connexion ---------- */
 let last=Date.now();
