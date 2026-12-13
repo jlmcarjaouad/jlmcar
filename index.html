@@ -337,8 +337,17 @@ $('#main').addEventListener('submit',async e=>{if(e.target.id==='pwc'){e.prevent
 async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}}
 async function del(col,id){try{await deleteDoc(doc(fdb,col,id))}catch(err){toast('Erreur de suppression')}}
 const MIME={html:'text/html',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
-async function dl(name,data){try{const ty=MIME[name.split('.').pop()]||'application/octet-stream';void ty}catch(_){}
- try{const blob=data instanceof Blob?data:new Blob([data],{type:MIME[name.split('.').pop()]||'application/octet-stream'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Choisissez « Télécharger » — le fichier va dans Fichiers > Téléchargements');return true}catch(_){toast('Téléchargement impossible');return false}}
+function dl(name,data){return new Promise(res=>{const ty=MIME[name.split('.').pop()]||'application/octet-stream';const blob=data instanceof Blob?data:new Blob([data],{type:ty});const file=new File([blob],name,{type:ty});
+ const canSh=!!(navigator.canShare&&navigator.canShare({files:[file]}));const u=URL.createObjectURL(blob);
+ const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>Fichier prêt</h3><button class="x" type="button" data-c aria-label="Fermer">✕</button></header><p><b></b></p>
+ ${canSh?'<p class="note">Choisissez « Enregistrer dans Fichiers » puis le dossier <b>OneDrive</b> (ou Google Drive).</p><div class="foot"><button class="btn" type="button" data-s>Enregistrer dans Fichiers / OneDrive</button></div>':''}
+ <div class="foot"><a class="btn ${canSh?'sec':''}" style="text-align:center;text-decoration:none;display:grid;place-items:center" data-d download></a></div><p class="note">Ne choisissez pas « Afficher » : restez dans l'application.</p></div>`;
+ m.querySelector('p b').textContent=name;const a=m.querySelector('[data-d]');a.href=u;a.download=name;a.textContent='Télécharger';
+ let ok=false;const close=()=>{m.remove();setTimeout(()=>URL.revokeObjectURL(u),600000);res(ok)};
+ m.addEventListener('click',async e=>{if(e.target===m||e.target.closest('[data-c]')){close();return}
+  if(e.target.closest('[data-s]')){try{await navigator.share({files:[file]});ok=true;toast('Fichier enregistré');close()}catch(err){if(!(err&&err.name==='AbortError'))toast('Partage impossible, utilisez Télécharger')}return}
+  if(e.target.closest('[data-d]')){ok=true;toast('Fichier dans Fichiers > Téléchargements');setTimeout(close,800)}});
+ document.body.appendChild(m)})}
 function openDoc(name,html){const w=window.open('','_blank');if(!w){dl(name,html);return}w.document.open();w.document.write(html.replace('</body>','<script>setTimeout(()=>print(),400)<\/script></body>'));w.document.close()}
 const markBk=()=>save('config','backup',{last:Date.now()}).catch(()=>{});
 function loadX(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
