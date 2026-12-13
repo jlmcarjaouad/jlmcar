@@ -504,7 +504,7 @@ h2{font-size:12.5px;margin:8px 0 4px;background:#21499a;color:#fff;padding:3px 6
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.num{text-align:right;white-space:nowrap}.sgb{height:62px;border:1px solid #888;padding:3px 5px;font-weight:600}
 .ft{border-top:2px solid #21499a;margin-top:10px;padding-top:4px;font-size:9.5px;text-align:center}.cond{font-size:9.3px;line-height:1.32}.cond h3{font-size:10px;margin:5px 0 1px;color:#21499a}.cond p{margin:0 0 2px}
 .pb{page-break-before:always;break-before:page}.stamp{width:170px}.tot td{font-weight:600}.big td{font-size:13px;background:#eef2fa}
-@media print{.tb{display:none}body{padding:0}}</style></head><body><div class="tb"><button onclick="print()">Imprimer / PDF</button><button onclick="close()">Fermer</button></div>
+@media print{.tb{display:none}body{padding:0}}</style></head><body><div class="tb"><button onclick="print()">Imprimer / PDF</button><button onclick="try{window.close()}catch(e){};setTimeout(function(){if(history.length>1)history.back();else location.href='${esc(location.href.split('#')[0])}'},250)">Fermer</button></div>
 <div class="hd"><img src="${IMG.logo}" alt="JLM CAR"><div><h1>${esc(title)}</h1></div><div class="r"><b>${esc(c.gerant)}</b><br>GSM : ${esc(c.gsm)}<br>ICE : ${esc(c.ice)}</div></div>${body}</body></html>`}
 function condHtml(t){return String(t||'').split(/\n+/).map(l=>/^\s*\d+\s*-/.test(l)?`<h3>${esc(l)}</h3>`:`<p>${esc(l)}</p>`).join('')}
 function printContrat(r){const c=cfg(),k1=by('clients',r.client)||{},k2=by('clients',r.client2)||{},v=by('vehicules',r.vehicule)||{},tva=(+c.tva||20)/100;
