@@ -177,7 +177,7 @@ const by=(c,id)=>S[c].find(x=>x.id===id);
 const nomC=id=>{const c=by('clients',id);return c?((c.nom||'')+' '+(c.prenom||'')).trim():''};
 const matV=id=>{const v=by('vehicules',id);return v?v.matricule||'':''};
 const finC=r=>r.date_ret_reelle||r.date_ret||'';
-function jours(r){const e=finC(r);if(!r.date_dep||!e)return 0;return Math.max(1,Math.round((D(e)-D(r.date_dep))/864e5))}
+function jours(r){const e=r.date_ret_reelle||(r.statut==='En cours'&&(!r.date_ret||r.date_ret<today())?today():r.date_ret)||'';if(!r.date_dep||!e)return 0;return Math.max(1,Math.round((D(e)-D(r.date_dep))/864e5))}
 const total=r=>r.statut==='Annulé'?0:jours(r)*(+r.prix||0)+(+r.frais||0)-(+r.remise||0);
 const paye=r=>sum(S.paiements.filter(p=>p.contrat===r.id),p=>p.montant);
 const reste=r=>r.statut==='Annulé'?0:total(r)-paye(r);
@@ -196,7 +196,7 @@ function alertes(){const c=cfg(),t=today(),A=[];const push=(g,txt,lvl,open)=>A.p
  S.infractions.filter(r=>(r.statut||'Non payée')==='Non payée').forEach(r=>push('Infractions non payées',matV(r.vehicule)+' — '+(r.type||'')+' du '+fd(r.date)+(r.montant?' — '+dh(r.montant):''),'or','infractions:'+r.id));
  S.accidents.filter(r=>(r.statut||'Ouvert')==='Ouvert').forEach(r=>push('Accidents ouverts',matV(r.vehicule)+' — '+fd(r.date),'or','accidents:'+r.id));
  return A}
-function seqNum(){const y=new Date().getFullYear()+'-';let m=0;S.contrats.forEach(c=>{if((c.numero||'').startsWith(y))m=Math.max(m,+c.numero.slice(5)||0)});return y+String(m+1).padStart(4,'0')}
+function seqNum(){let n=0;S.contrats.forEach(c=>{String(c.numero||'').split(/[^0-9]+/).forEach(x=>{if(x&&x.length<7)n=Math.max(n,+x)})});if(n>=100)return String(n+1);const y=new Date().getFullYear()+'-';let m=0;S.contrats.forEach(c=>{if((c.numero||'').startsWith(y))m=Math.max(m,+c.numero.slice(5)||0)});return y+String(m+1).padStart(4,'0')}
 function latest(col,keyF,dateF){const m={};S[col].forEach(r=>{const k=keyF(r),d=dateF(r)||'';if(!m[k]||d>(dateF(m[k])||''))m[k]=r});return Object.values(m)}
 
 /* ---------- schémas ---------- */
@@ -307,7 +307,7 @@ function listView(col,o={}){const s=SC[col],qk=o.key||col,q=(UI.q[qk]||'').toLow
 
 function bkDays(){const b=S.config.find(x=>x.id==='backup');return b&&b.last?Math.floor((Date.now()-b.last)/864e5):null}
 function bkLine(){const d=bkDays();return`<p class="note">Dernière sauvegarde : ${d===null?'jamais':d===0?'aujourd\'hui':'il y a '+d+' jour(s)'}</p>`}
-function bkWarn(){const d=bkDays();if(!S.vehicules.length&&!S.contrats.length)return'';if(d!==null&&d<7)return'';return`<div class="warn" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span style="flex:1 1 200px">${d===null?'Vous n\'avez encore jamais fait de sauvegarde.':'Dernière sauvegarde il y a '+d+' jours.'} Enregistrez une copie Excel dans OneDrive.</span><button class="btn" data-dl="xlsx">Sauvegarder maintenant</button></div>`}
+function bkWarn(){const d=bkDays(),lim=Math.max(1,+cfg().rappel_jours||1);if(!S.vehicules.length&&!S.contrats.length)return'';if(d!==null&&d<lim)return'';return`<div class="warn" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span style="flex:1 1 200px">${d===null?'Vous n\'avez encore jamais fait de sauvegarde.':'Dernière sauvegarde il y a '+d+' jours.'} Enregistrez une copie Excel dans OneDrive.</span><button class="btn" data-dl="xlsx">Sauvegarder maintenant</button></div>`}
 function dash(){const t=today(),m=t.slice(0,7);const V=S.vehicules,C=S.contrats;
  const loues=V.filter(v=>vStat(v)==='Louée').length,dispo=V.filter(v=>vStat(v)==='Disponible').length;
  const enc=C.filter(r=>r.statut==='En cours'),retard=enc.filter(r=>r.date_ret&&r.date_ret<t),retAuj=enc.filter(r=>r.date_ret===t),depAuj=C.filter(r=>r.date_dep===t&&r.statut!=='Annulé');
@@ -351,7 +351,7 @@ function dayTables(x){const tb=(h,rows)=>`<table class="stack"><thead><tr>${h.ma
  <h3 class="sec">Caisse du jour</h3>${tb(['Entrées','Sorties','Solde'],[[ip,od,ip-od]])}`}
 function dayView(){const d=UI.day||today();return`<div class="bar"><h2>Feuille du jour</h2><input type="date" id="dd" value="${esc(d)}" style="flex:0 1 200px"><button class="btn" data-dl="jour">Télécharger la feuille</button></div><div class="box">${dayTables(dayData(d))}</div>`}
 
-const CFG_DEF={nom:'JLM CAR',titre:'JLM CAR LOCATION dE VOITURE',gerant:'Jaouad CHAFIK',gsm:'06 61 85 68 34',tel2:'06 61 72 97 09 | 05 22 20 50 20',email:'jlmcarjaouad@gmail.com',adresse:'13 rue Bar Leduc Mustapha El Maani',ville:'Casablanca',ice:'003238579000084',rc:'577127',patente:'35502727',if_:'53703901',cnss:'4744047',banque:'SG',rib:'022780000078002880265674',tva:20,alerte_vidange:200,alerte_chaine:1000,alerte_papier:30,int_vidange:10000,int_chaine:60000};
+const CFG_DEF={nom:'JLM CAR',titre:'JLM CAR LOCATION dE VOITURE',gerant:'Jaouad CHAFIK',gsm:'06 61 85 68 34',tel2:'06 61 72 97 09 | 05 22 20 50 20',email:'jlmcarjaouad@gmail.com',adresse:'13 rue Bar Leduc Mustapha El Maani',ville:'Casablanca',ice:'003238579000084',rc:'577127',patente:'35502727',if_:'53703901',cnss:'4744047',banque:'SG',rib:'022780000078002880265674',tva:20,alerte_vidange:200,alerte_chaine:1000,alerte_papier:30,rappel_jours:1,int_vidange:10000,int_chaine:60000};
 const COND_DEF=`JLM CAR loue par les présentes le véhicule (y compris tout véhicule de remplacement) au locataire conformément aux termes et conditions stipulés sur la première page et sur cette page, et le Locataire en contrepartie accepte par sa signature lesdits termes et conditions comme fondement du présent Contrat.
 1 - Livraison et Restitution
 Le Locataire reconnaît que le véhicule est dans un bon état d'ensemble et sans défaut apparent et s'engage à le rendre avec tous les documents et accessoires, dans un état identique, à JLM CAR, aux lieux et date désignés dans ce contrat.
@@ -386,11 +386,13 @@ De convention expresse, le tribunal dans le ressort duquel est situé le siège 
 const OLD_COND='Le locataire reconnaît avoir reçu le véhicule en bon état.';
 function cfg(){const c=S.config.find(x=>x.id==='societe')||{};const o={...CFG_DEF};Object.keys(c).forEach(k=>{if(c[k]!==''&&c[k]!=null)o[k]=c[k]});if(!o.conditions||String(o.conditions).startsWith(OLD_COND))o.conditions=COND_DEF;return o}
 function setView(){const c=cfg();return`<div class="bar"><h2>Paramètres</h2></div><form id="cfg" class="box"><h3 class="sec" style="margin-top:0">Société (imprimé sur contrats et factures)</h3><div class="fg">
- ${[['nom','Nom court'],['titre','Nom complet'],['gerant','Gérant'],['gsm','GSM'],['tel2','Autres téléphones'],['email','E-mail'],['adresse','Adresse'],['ville','Ville'],['ice','ICE'],['rc','R.C.'],['patente','Patente'],['if_','IF'],['cnss','CNSS'],['banque','Banque'],['rib','RIB'],['tva','TVA (%)'],['alerte_vidange','Alerte vidange avant (km)'],['alerte_chaine','Alerte chaîne avant (km)'],['alerte_papier','Alerte papiers avant (jours)'],['int_vidange','Vidange tous les (km)'],['int_chaine','Chaîne tous les (km)']].map(f=>`<label>${f[1]}<input name="${f[0]}" value="${esc(c[f[0]]??'')}"></label>`).join('')}
+ ${[['nom','Nom court'],['titre','Nom complet'],['gerant','Gérant'],['gsm','GSM'],['tel2','Autres téléphones'],['email','E-mail'],['adresse','Adresse'],['ville','Ville'],['ice','ICE'],['rc','R.C.'],['patente','Patente'],['if_','IF'],['cnss','CNSS'],['banque','Banque'],['rib','RIB'],['tva','TVA (%)'],['alerte_vidange','Alerte vidange avant (km)'],['alerte_chaine','Alerte chaîne avant (km)'],['alerte_papier','Alerte papiers avant (jours)'],['rappel_jours','Rappel sauvegarde Excel tous les (jours)'],['int_vidange','Vidange tous les (km)'],['int_chaine','Chaîne tous les (km)']].map(f=>`<label>${f[1]}<input name="${f[0]}" value="${esc(c[f[0]]??'')}"></label>`).join('')}
  <label class="w">Conditions générales (page 2 du contrat). Une ligne qui commence par « 1 - », « 2 - »… devient un titre.<textarea name="conditions" rows="10">${esc(c.conditions)}</textarea></label></div>
  <div class="foot"><button class="btn">Enregistrer</button><button class="btn sec" type="button" onclick="this.form.conditions.value=window.JLM_COND">Remettre les conditions d'origine</button></div></form>
  <h3 class="sec">Mot de passe</h3><form id="pwc" class="box"><div class="fg"><label>Mot de passe actuel<input type="password" name="old" autocomplete="current-password"></label><label>Nouveau mot de passe (8+)<input type="password" name="n1" autocomplete="new-password"></label><label>Confirmer<input type="password" name="n2" autocomplete="new-password"></label></div><div class="foot"><button class="btn">Changer le mot de passe</button></div><p class="note">Compte : ${esc(user&&user.email||'')}. L'application se déconnecte toute seule après 30 minutes sans utilisation.</p></form>
- <h3 class="sec">Sauvegarde</h3><div class="box"><p>Toutes les données sont enregistrées dans votre compte Google (Firebase), sans limite de lignes. Vous pouvez aussi télécharger une copie complète (fichier JSON) à garder de côté.</p><div class="acts"><button class="btn" data-dl="xlsx">Sauvegarde Excel (pour OneDrive)</button><button class="btn sec" data-dl="backup">Sauvegarde complète (JSON)</button></div><p class="note">Sur iPhone : après le téléchargement, choisissez « Enregistrer dans Fichiers » puis le dossier OneDrive. Les photos restent dans l'application (le fichier Excel indique quels documents sont scannés).</p>${bkLine()}
+ <h3 class="sec">Google Sheets (mise à jour automatique)</h3><form id="syncf" class="box"><p class="note">Chaque enregistrement dans l'application est envoyé automatiquement vers votre feuille Google Sheets.</p><div class="fg"><label class="w">Adresse du script Google (https://script.google.com/macros/s/…/exec)<input name="url" value="${esc((S.config.find(x=>x.id==='sync')||{}).url||'')}"></label><label class="w">Clé secrète<input name="key" value="${esc((S.config.find(x=>x.id==='sync')||{}).key||'')}"></label></div><div class="foot"><button class="btn">Enregistrer</button><button class="btn sec" type="button" data-dl="syncall">Tout envoyer maintenant</button></div><p class="note">État : ${syncCfg()?'activé ✓':'non configuré'}</p></form>
+ <h3 class="sec">Importer des données</h3><div class="box"><p class="note">Pour importer un fichier préparé (JLM_CAR_import.json). Les éléments déjà importés sont mis à jour, pas dupliqués.</p><label class="btn sec" style="display:inline-grid;place-items:center">Choisir le fichier…<input type="file" id="impf" accept=".json,application/json" hidden></label><p class="note" id="impst">${esc(UI.imp||'')}</p></div>
+ <h3 class="sec">Sauvegarde</h3><div class="box"><p>Toutes les données sont enregistrées dans votre compte Google (Firebase), sans limite de lignes. Vous pouvez aussi télécharger une copie complète (fichier JSON) à garder de côté.</p><div class="acts"><button class="btn" data-dl="xlsx">Sauvegarde Excel (pour OneDrive)</button><button class="btn" data-dl="docs">Sauvegarde des documents (ZIP)</button><button class="btn sec" data-dl="backup">Sauvegarde complète (JSON)</button></div><p class="note">Sur iPhone : après le téléchargement, choisissez « Enregistrer dans Fichiers » puis le dossier OneDrive. Le fichier Excel contient toutes les informations ; le fichier ZIP contient toutes les photos (CIN, permis, passeport, carte grise, assurance, PV…) rangées par dossier.</p>${bkLine()}${docLine()}
  <p class="note">${COLS.filter(c=>SC[c]).map(c=>SC[c].t+' : '+S[c].length).join(' · ')}</p></div>`}
 
 const NOTCH=['Vidange','Chaîne de distribution'];
@@ -442,19 +444,22 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-open],[d
  else if(b.dataset.fact){const f=by('factures',b.dataset.fact);const L=(f.contrats||[]).map(id=>by('contrats',id)).filter(Boolean);if(L.length)factureContrats(L,f.payeur);else toast('Contrats introuvables')}
  else if(b.dataset.chip){UI.chip.contrats=b.dataset.chip;render()}
  else if(b.dataset.dl==='jour'){const d=UI.day||today();dl('Feuille_du_jour_'+d+'.html',docHtml('Feuille du jour — '+fd(d),dayTables(dayData(d))))}
- else if(b.dataset.dl==='backup'){const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>x.id!=='securite'&&x.id!=='backup');dl('JLM_CAR_sauvegarde_'+today()+'.json',JSON.stringify(o,null,1)).then(x=>{if(x)markBk()})}
- else if(b.dataset.dl==='xlsx')excel();});
-$('#main').addEventListener('change',e=>{const t=e.target;if(t.id==='dc'){UI.dc=t.value;render()}else if(t.id==='ysel'){UI.y=t.value;render()}});
+ else if(b.dataset.dl==='backup'){const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>!['securite','backup','backup_docs','sync'].includes(x.id));dl('JLM_CAR_sauvegarde_'+today()+'.json',JSON.stringify(o,null,1)).then(x=>{if(x)markBk()})}
+ else if(b.dataset.dl==='xlsx')excel();
+ else if(b.dataset.dl==='docs')docsZip();
+ else if(b.dataset.dl==='syncall')syncAll();});
+$('#main').addEventListener('change',e=>{const t=e.target;if(t.id==='impf'){importFile(t);return}if(t.id==='dc'){UI.dc=t.value;render()}else if(t.id==='ysel'){UI.y=t.value;render()}});
 $('#main').addEventListener('input',e=>{const t=e.target;if(t.id==='q'){UI.q[t.dataset.col]=t.value;render()}else if(t.id==='psm'||t.id==='psd'){UI.ps={m:$('#psm').value,d:$('#psd').value};render()}else if(t.id==='dd'){UI.day=t.value;render()}else if(t.id==='ps0'){UI.ps0=t.value||today();render()}else if(t.id==='da'||t.id==='db'){UI[t.id]=t.value;render()}});
-$('#main').addEventListener('submit',async e=>{if(e.target.id==='pwc'){e.preventDefault();const f=e.target.elements;
+$('#main').addEventListener('submit',async e=>{if(e.target.id==='syncf'){e.preventDefault();const f=e.target.elements;const url=f.url.value.trim(),key=f.key.value.trim();if(url&&!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)){toast('Adresse invalide : elle doit finir par /exec');return}await save('config','sync',{url,key});toast('Enregistré');if(url&&key)setTimeout(syncAll,500);return}
+ if(e.target.id==='pwc'){e.preventDefault();const f=e.target.elements;
   if(f.n1.value.length<8){toast('8 caractères minimum');return}if(f.n1.value!==f.n2.value){toast('Les deux mots de passe sont différents');return}
   try{await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,f.old.value));await updatePassword(auth.currentUser,f.n1.value);e.target.reset();toast('Mot de passe changé')}catch(err){toast(err&&err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'?'Mot de passe actuel incorrect':'Erreur : '+(err.code||''))}return}
  if(e.target.id!=='cfg')return;e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.tva=+String(o.tva).replace(',','.')||20;await save('config','societe',o);toast('Paramètres enregistrés')});
 
 /* ---------- base de données ---------- */
-async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}}
-async function del(col,id){try{await deleteDoc(doc(fdb,col,id))}catch(err){toast('Erreur de suppression')}}
-const MIME={html:'text/html',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}setTimeout(()=>syncLater(col,id),300)}
+async function del(col,id){try{await deleteDoc(doc(fdb,col,id));setTimeout(()=>syncLater(col,id),300)}catch(err){toast('Erreur de suppression')}}
+const MIME={zip:'application/zip',html:'text/html',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 function dl(name,data){return new Promise(res=>{const ty=MIME[name.split('.').pop()]||'application/octet-stream';const blob=data instanceof Blob?data:new Blob([data],{type:ty});const file=new File([blob],name,{type:ty});
  const canSh=!!(navigator.canShare&&navigator.canShare({files:[file]}));const u=URL.createObjectURL(blob);
  const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>Fichier prêt</h3><button class="x" type="button" data-c aria-label="Fermer">✕</button></header><p><b></b></p>
@@ -467,13 +472,64 @@ function dl(name,data){return new Promise(res=>{const ty=MIME[name.split('.').po
   if(e.target.closest('[data-d]')){ok=true;toast('Fichier dans Fichiers > Téléchargements');setTimeout(close,800)}});
  document.body.appendChild(m)})}
 function openDoc(name,html){const w=window.open('','_blank');if(!w){dl(name,html);return}w.document.open();w.document.write(html);w.document.close()}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+ for(const f of files){const nm=enc.encode(f.name),c=crc32(f.data),sz=f.data.length;
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,c,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);parts.push(new Uint8Array(h.buffer),nm,f.data);
+  const x=new DataView(new ArrayBuffer(46));x.setUint32(0,0x02014b50,true);x.setUint16(4,20,true);x.setUint16(6,20,true);x.setUint16(8,0x0800,true);x.setUint16(12,tm,true);x.setUint16(14,dt,true);x.setUint32(16,c,true);x.setUint32(20,sz,true);x.setUint32(24,sz,true);x.setUint16(28,nm.length,true);x.setUint32(42,off,true);cen.push(new Uint8Array(x.buffer),nm);off+=30+nm.length+sz}
+ const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+const safeN=t=>String(t||'').replace(/[\\/:*?"<>|#&']/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'sans nom';
+let zipBusy=false;
+async function docsZip(){if(zipBusy)return;const L=[];const add=(dir,sub,r)=>Object.entries(r.scans||{}).forEach(([k,x])=>x&&x.id&&L.push({path:dir+'/'+safeN(sub)+'/'+safeN(k)+(x.ct==='application/pdf'?'.pdf':'.jpg'),id:x.id}));
+ S.clients.forEach(r=>add('Clients',((r.nom||'')+' '+(r.prenom||'')).trim()+(r.cin?' - '+r.cin:''),r));S.vehicules.forEach(r=>add('Vehicules',r.matricule,r));
+ S.papiers.forEach(r=>add('Papiers',matV(r.vehicule)+' - '+(r.type||'')+(r.fin?' - '+r.fin:''),r));S.contrats.forEach(r=>add('Contrats',(r.numero||'')+' - '+nomC(r.client),r));
+ S.accidents.forEach(r=>add('Accidents',matV(r.vehicule)+' - '+(r.date||''),r));S.infractions.forEach(r=>add('Infractions',matV(r.vehicule)+' - '+(r.date||'')+' - '+(r.type||''),r));
+ if(!L.length){toast('Aucun document scanné pour le moment');return}
+ zipBusy=true;const F=[],seen=new Set();let miss=0;
+ try{for(let i=0;i<L.length;i++){toast('Préparation des documents '+(i+1)+' / '+L.length+'…');let d='';try{d=await getFile(L[i].id)}catch(_){}
+  if(!d){miss++;continue}const b64=d.slice(d.indexOf(',')+1),bin=atob(b64),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);
+  let p=L[i].path,n=2;while(seen.has(p))p=L[i].path.replace(/(\.\w+)$/,' ('+(n++)+')$1');seen.add(p);F.push({name:p,data:u})}
+  const blob=makeZip(F);if(await dl('JLM_CAR_documents_'+today()+'.zip',blob)){save('config','backup_docs',{last:Date.now()}).catch(()=>{})}
+  if(miss)toast(miss+' document(s) introuvable(s)')}
+ finally{zipBusy=false}}
+function docLine(){const b=S.config.find(x=>x.id==='backup_docs');const d=b&&b.last?Math.floor((Date.now()-b.last)/864e5):null;return`<p class="note">Dernière sauvegarde des documents : ${d===null?'jamais':d===0?'aujourd\'hui':'il y a '+d+' jour(s)'}</p>`}
+let impBusy=false;
+async function importFile(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f||impBusy)return;let J;try{J=JSON.parse(await f.text())}catch(_){toast('Fichier illisible');return}
+ if(!J||J.format!=='jlmcar-import'||!J.data){toast('Ce fichier n\'est pas un fichier d\'import JLM CAR');return}
+ const order=['categories','agences','agents','vehicules','clients','contrats','paiements','papiers','entretiens','traites','depenses','accidents','infractions','devis'];
+ const L=[];order.forEach(c=>{const o=J.data[c];if(o&&COLS.includes(c))Object.entries(o).forEach(([id,d])=>L.push([c,id,d]))});
+ const counts={};L.forEach(x=>counts[x[0]]=(counts[x[0]]||0)+1);
+ const st={set textContent(v){UI.imp=v;const e=$('#impst');if(e)e.textContent=v},get textContent(){return UI.imp||''}};st.textContent='À importer : '+Object.entries(counts).map(([c,n])=>n+' '+(SC[c]?SC[c].t.toLowerCase():c)).join(', ');
+ const go=document.createElement('div');go.className='mod';go.innerHTML='<div class="sheet"><header><h3>Importer ?</h3></header><p></p><div class="foot"><button class="btn" data-y>Importer</button><button class="btn sec" data-n>Annuler</button></div></div>';go.querySelector('p').textContent=(st?st.textContent:'')+'.';document.body.appendChild(go);
+ const ok=await new Promise(r=>go.addEventListener('click',e=>{if(e.target.closest('[data-y]'))r(true);else if(e.target.closest('[data-n]')||e.target===go)r(false)}));go.remove();if(!ok)return;
+ impBusy=true;let n=0,err=0;
+ try{for(const[c,id,d]of L){const cur=by(c,id);const o={...(cur||{}),...d};if(!cur)o.created=Date.now();o.updated=Date.now();try{await setDoc(doc(fdb,c,id),o)}catch(_){err++}n++;if(n%5===0||n===L.length){if(st)st.textContent='Import : '+n+' / '+L.length;toast('Import '+n+' / '+L.length)}}
+  toast(err?'Import terminé avec '+err+' erreur(s)':'Import terminé : '+n+' éléments');if(st)st.textContent='Import terminé : '+n+' éléments'+(err?' ('+err+' erreurs)':'')+'. Vérifiez les contrats marqués « à vérifier ».';
+  if(syncCfg())setTimeout(syncAll,1500)}
+ finally{impBusy=false}}
 const markBk=()=>save('config','backup',{last:Date.now()}).catch(()=>{});
 function loadX(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
+const sheetName=c=>SC[c].t.replace(/[\\/?*\[\]:]/g,' ').replace(/\s+/g,' ').trim().slice(0,31);
+function rowFor(c,r){const sc=SC[c],o={};sc.f.forEach(([n,l,t='text'])=>{if(t==='calc')return;const L=l.replace(' *','');let v=r[n]??'';if(t.startsWith('pick:')||t.startsWith('ref:')){const cc=t.split(':')[1],x=by(cc,v);v=x?LAB[cc](x):''}else if(t==='scans')v=Object.keys(v||{}).join(', ');else if(t==='date')v=fd(v);o[L]=v});
+ if(c==='contrats'){o['Jours']=jours(r);o['Total (DH)']=total(r);o['Payé (DH)']=paye(r);o['Reste (DH)']=reste(r)}if(c==='clients')o['Crédit (DH)']=creditC(r.id);if(c==='vehicules')o['Statut']=vStat(r);if(c==='traites'){const i=traiteInfo(r);o['Reste à payer (DH)']=i.reste;o['En retard']=i.retard}return o}
+function creditRows(){const m={},t=today();S.contrats.forEach(r=>{const re=reste(r);if(re<=0.5)return;const p=payeur(r);const x=m[p]=m[p]||{n:0,tot:0,pay:0,re:0,old:r.date_dep||t,cars:new Set()};x.n++;x.tot+=total(r);x.pay+=paye(r);x.re+=re;if(r.date_dep&&r.date_dep<x.old)x.old=r.date_dep;x.cars.add(matV(r.vehicule))});
+ return Object.entries(m).sort((a,b)=>b[1].re-a[1].re).map(([id,x])=>{const c=by('clients',id)||{};return{'Client / Société':((c.nom||'')+' '+(c.prenom||'')).trim(),'Type':c.type||'','Téléphone':c.tel||'','ICE / CIN':c.ice||c.cin||'','Contrats non soldés':x.n,'Véhicules':[...x.cars].join(', '),'Total (DH)':Math.round(x.tot*100)/100,'Payé (DH)':Math.round(x.pay*100)/100,'Reste (DH)':Math.round(x.re*100)/100,'Depuis le':fd(x.old),'Jours':Math.round((D(t)-D(x.old))/864e5)}})}
+/* ---------- synchro Google Sheets ---------- */
+const SYNC_COLS=COLS.filter(c=>SC[c]);let syncQ=new Map(),syncT=0;
+function syncCfg(){const c=S.config.find(x=>x.id==='sync')||{};return c.url&&c.key?c:null}
+function syncPost(payload){const c=syncCfg();if(!c)return Promise.resolve(false);return fetch(c.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:c.key,...payload})}).then(()=>true).catch(()=>false)}
+function syncLater(col,id){if(!syncCfg()||!SYNC_COLS.includes(col))return;syncQ.set(col+'|'+id,[col,id]);clearTimeout(syncT);syncT=setTimeout(syncFlush,1500)}
+function syncFlush(){const items=[...syncQ.values()].map(([col,id])=>{const r=by(col,id);return r?{sheet:sheetName(col),id,row:rowFor(col,r)}:{sheet:sheetName(col),id,deleted:true}});syncQ.clear();
+ const touched=new Set(items.map(i=>i.sheet));const extra=[];if(touched.has(sheetName('paiements'))||touched.has(sheetName('contrats'))){S.contrats.forEach(r=>extra.push({sheet:sheetName('contrats'),id:r.id,row:rowFor('contrats',r)}));S.clients.forEach(r=>extra.push({sheet:sheetName('clients'),id:r.id,row:rowFor('clients',r)}))}
+ syncPost({items:[...items,...extra],replace:{'Crédit clients':creditRows()}})}
+async function syncAll(){if(!syncCfg()){toast('Renseignez d\'abord l\'adresse et la clé Google Sheets');return}toast('Synchronisation complète…');const sheets={};SYNC_COLS.forEach(c=>{sheets[sheetName(c)]=S[c].map(r=>({id:r.id,row:rowFor(c,r)}))});const ok=await syncPost({full:sheets,replace:{'Crédit clients':creditRows()}});toast(ok?'Envoyé à Google Sheets — ouvrez la feuille pour vérifier':'Échec de l\'envoi (Internet ?)')}
 async function excel(){toast('Préparation du fichier Excel…');try{await loadX()}catch(_){toast('Impossible de préparer Excel (Internet ?)');return}
  const wb=XLSX.utils.book_new();
- COLS.filter(c=>SC[c]).forEach(c=>{const sc=SC[c];const rows=[...S[c]].sort(sc.sort||((a,b)=>(a.created||0)-(b.created||0))).map(r=>{const o={};sc.f.forEach(([n,l,t='text'])=>{if(t==='calc')return;const L=l.replace(' *','');let v=r[n]??'';if(t.startsWith('pick:')||t.startsWith('ref:')){const cc=t.split(':')[1],x=by(cc,v);v=x?LAB[cc](x):''}else if(t==='scans')v=Object.keys(v||{}).join(', ');else if(t==='date')v=fd(v);o[L]=v});
-  if(c==='contrats'){o['Jours']=jours(r);o['Total (DH)']=total(r);o['Payé (DH)']=paye(r);o['Reste (DH)']=reste(r)}if(c==='clients')o['Crédit (DH)']=creditC(r.id);if(c==='vehicules')o['Statut']=vStat(r);return o});
-  const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Vide:''}]);XLSX.utils.book_append_sheet(wb,ws,sc.t.replace(/[\\/?*\[\]:]/g,' ').slice(0,31))});
+ COLS.filter(c=>SC[c]).forEach(c=>{const sc=SC[c];const rows=[...S[c]].sort(sc.sort||((a,b)=>(a.created||0)-(b.created||0))).map(r=>rowFor(c,r));
+  const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Vide:''}]);XLSX.utils.book_append_sheet(wb,ws,sheetName(c))});
+ const cr=creditRows();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cr.length?cr:[{Vide:''}]),'Crédit clients');
  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});if(await dl('JLM_CAR_sauvegarde_'+today()+'.xlsx',buf))markBk()}
 
 /* ---------- formulaires ---------- */
