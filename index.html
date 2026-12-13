@@ -145,10 +145,11 @@ th{color:var(--mut);font-weight:600}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,updatePassword}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{initializeFirestore,memoryLocalCache,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyBYz2-FoWFTBErP00E1vtAqLVmbEZLHLWM",authDomain:"jlm-car.firebaseapp.com",projectId:"jlm-car",storageBucket:"jlm-car.firebasestorage.app",messagingSenderId:"89497306515",appId:"1:89497306515:web:e0747a525a4b97cbe45466"});
 const auth=getAuth(app);
-let fdb;try{fdb=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(_){fdb=initializeFirestore(app,{})}
+const fdb=initializeFirestore(app,{localCache:memoryLocalCache()});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -313,7 +314,7 @@ function setView(){const c=S.config.find(x=>x.id==='societe')||{};return`<div cl
  <h3 class="sec">Sauvegarde</h3><div class="box"><p>Toutes les données sont enregistrées dans votre compte Google (Firebase), sans limite de lignes. Vous pouvez aussi télécharger une copie complète (fichier JSON) à garder de côté.</p><div class="acts"><button class="btn" data-dl="xlsx">Sauvegarde Excel (pour OneDrive)</button><button class="btn sec" data-dl="backup">Sauvegarde complète (JSON)</button></div><p class="note">Sur iPhone : après le téléchargement, choisissez « Enregistrer dans Fichiers » puis le dossier OneDrive. Les photos restent dans l'application (le fichier Excel indique quels documents sont scannés).</p>${bkLine()}
  <p class="note">${COLS.filter(c=>c!=='config').map(c=>SC[c].t+' : '+S[c].length).join(' · ')}</p></div>`}
 
-function draw(){drawNav();lockUI();if(!user){$('#main').innerHTML='';return}if(!ready){$('#main').innerHTML='<p class="note">Chargement des données…</p>';return}const r=route(),a=document.activeElement,fid=a&&a.id,sel=fid&&a.selectionStart;
+function draw(){drawNav();lockUI();if(!user){$('#main').innerHTML='';return}if(!ready){$('#main').innerHTML='<p class="note">Chargement des données…</p><button class="btn sec" onclick="location.reload()">Recharger</button>';return}const r=route(),a=document.activeElement,fid=a&&a.id,sel=fid&&a.selectionStart;
  $('#main').innerHTML=r==='tableau'?dash():r==='credit'?creditView():r==='recherche'?searchView():r==='jour'?dayView():r==='parametres'?setView():listView(r);
  if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(sel,sel)}catch(_){}}}}
 
@@ -336,7 +337,8 @@ $('#main').addEventListener('submit',async e=>{if(e.target.id==='pwc'){e.prevent
 async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}}
 async function del(col,id){try{await deleteDoc(doc(fdb,col,id))}catch(err){toast('Erreur de suppression')}}
 const MIME={html:'text/html',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
-async function dl(name,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:MIME[name.split('.').pop()]||'application/octet-stream'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Fichier téléchargé');return true}catch(_){toast('Téléchargement impossible');return false}}
+async function dl(name,data){try{const ty=MIME[name.split('.').pop()]||'application/octet-stream';void ty}catch(_){}
+ try{const blob=data instanceof Blob?data:new Blob([data],{type:MIME[name.split('.').pop()]||'application/octet-stream'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Choisissez « Télécharger » — le fichier va dans Fichiers > Téléchargements');return true}catch(_){toast('Téléchargement impossible');return false}}
 function openDoc(name,html){const w=window.open('','_blank');if(!w){dl(name,html);return}w.document.open();w.document.write(html.replace('</body>','<script>setTimeout(()=>print(),400)<\/script></body>'));w.document.close()}
 const markBk=()=>save('config','backup',{last:Date.now()}).catch(()=>{});
 function loadX(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
@@ -470,8 +472,10 @@ setInterval(()=>{if(user&&Date.now()-last>30*60e3)lockNow()},30e3);
 drawNav();
 onAuthStateChanged(auth,u=>{unsubs.forEach(f=>f());unsubs=[];ready=false;COLS.forEach(c=>S[c]=[]);user=u;$('#lock').dataset.m='';
  if(!u){render();return}
- const got=new Set();const tm=setTimeout(()=>{if(!ready)toast('Connexion lente… vérifiez Internet')},10000);
- COLS.forEach(c=>unsubs.push(onSnapshot(collection(fdb,c),snap=>{S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));got.add(c);if(got.size===COLS.length&&!ready){ready=true;clearTimeout(tm)}render()},err=>{toast(err&&err.code==='permission-denied'?'Accès refusé : vérifiez les Règles Firestore':'Erreur de chargement')})));
+ const got=new Set();const done=()=>{if(!ready){ready=true;clearTimeout(tm);clearTimeout(t2);loadX().catch(()=>{})}render()};
+ const tm=setTimeout(()=>{if(!ready)toast('Connexion lente… vérifiez Internet')},6000);
+ const t2=setTimeout(()=>{if(!ready&&got.size)done()},9000);
+ COLS.forEach(c=>unsubs.push(onSnapshot(collection(fdb,c),snap=>{S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));got.add(c);if(got.size===COLS.length)done();else render()},err=>{got.add(c);if(got.size===COLS.length)done();toast(err&&err.code==='permission-denied'?'Accès refusé : vérifiez les Règles Firestore':'Erreur de chargement : '+(err&&err.code||''))})));
  render()});
 }
 </script>
