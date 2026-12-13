@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f5fb,#0b1220);--card:light-dark(#fff,#141d30);--ink:light-dark(#10223a,#e6ecf7);--mut:light-dark(#5b6b85,#93a3bf);--line:light-dark(#dfe5ef,#253150);--blue:#21499a;--blue2:light-dark(#21499a,#7ea2ee);--acc:#ff7a1a;--ok:light-dark(#0b7a43,#4cd08a);--bad:light-dark(#c62828,#ff7070)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -101,7 +101,11 @@ th{color:var(--mut);font-weight:600}
 .note{color:var(--mut);font-size:13px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 </style>
-<main id="main"></main>
+<main id="main"><p class="note" id="boot">Chargement de l'application…</p></main>
+<script>(function(){var errs=[];function show(t){var m=document.getElementById('main');if(!m)return;var d=document.getElementById('bootErr');if(!d){d=document.createElement('div');d.id='bootErr';d.style.cssText='margin:12px 0;padding:12px;border:1px solid #d9534f;border-radius:10px;background:#fdecea;color:#7a1f1b;font:14px/1.4 sans-serif';m.prepend(d)}d.textContent=t}
+addEventListener('error',function(e){errs.push((e.message||'Erreur')+(e.lineno?' (ligne '+e.lineno+')':''));if(!window.__jlmok)show('Erreur : '+errs.join(' | ')+' — envoyez une capture de cet écran.')});
+addEventListener('unhandledrejection',function(e){var r=e.reason;errs.push('Promesse : '+(r&&(r.message||r.code)||r));if(!window.__jlmok)show(errs.join(' | '))});
+setTimeout(function(){if(!window.__jlmok)show('Le chargement est très lent ou bloqué. Vérifiez Internet puis rechargez la page.'+(errs.length?' Détail : '+errs.join(' | '):''))},12000)})();</script>
 
 <style>
 .mod{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
@@ -150,6 +154,7 @@ th{color:var(--mut);font-weight:600}
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,EmailAuthProvider,reauthenticateWithCredential,updatePassword}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{initializeFirestore,memoryLocalCache,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+window.__jlmok=true;
 const app=initializeApp({apiKey:"AIzaSyBYz2-FoWFTBErP00E1vtAqLVmbEZLHLWM",authDomain:"jlm-car.firebaseapp.com",projectId:"jlm-car",storageBucket:"jlm-car.firebasestorage.app",messagingSenderId:"89497306515",appId:"1:89497306515:web:e0747a525a4b97cbe45466"});
 const auth=getAuth(app);
 const fdb=initializeFirestore(app,{localCache:memoryLocalCache()});
