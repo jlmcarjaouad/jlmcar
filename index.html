@@ -532,8 +532,16 @@ function syncLater(col,id){if(!syncCfg()||!SYNC_COLS.includes(col))return;syncQ.
 function syncFlush(){const items=[...syncQ.values()].map(([col,id])=>{const r=by(col,id);return r?{sheet:sheetName(col),id,row:rowFor(col,r)}:{sheet:sheetName(col),id,deleted:true}});syncQ.clear();
  const touched=new Set(items.map(i=>i.sheet));const extra=[];if(touched.has(sheetName('paiements'))||touched.has(sheetName('contrats'))){S.contrats.forEach(r=>extra.push({sheet:sheetName('contrats'),id:r.id,row:rowFor('contrats',r)}));S.clients.forEach(r=>extra.push({sheet:sheetName('clients'),id:r.id,row:rowFor('clients',r)}))}
  syncPost({items:[...items,...extra],replace:extraSheets()})}
-function extraSheets(){return{'Crédit clients':creditRows(),'Factures':factRows(),'Feuille du jour':jourRows(today()),'Alertes':alertes().map(a=>({'Type':a.g,'Détail':a.txt}))}}
+function extraSheets(){return{'Liste de parc':parcRows(),'Crédit clients':creditRows(),'Factures':factRows(),'Feuille du jour':jourRows(today()),'Alertes':alertes().map(a=>({'Type':a.g,'Détail':a.txt}))}}
 async function syncAll(){if(!syncCfg()){toast('Renseignez d\'abord l\'adresse et la clé Google Sheets');return}toast('Synchronisation complète…');const sheets={};SYNC_COLS.forEach(c=>{sheets[sheetName(c)]=S[c].map(r=>({id:r.id,row:rowFor(c,r)}))});const ok=await syncPost({full:sheets,replace:extraSheets()});toast(ok?'Envoyé à Google Sheets — ouvrez la feuille pour vérifier':'Échec de l\'envoi (Internet ?)')}
+function parcRows(){const t=today(),dd=(a,b)=>Math.max(0,Math.round((D(b)-D(a))/864e5));
+ return[...S.vehicules].sort((a,b)=>((a.modele||'')+a.matricule).localeCompare((b.modele||'')+b.matricule)).map((v,i)=>{
+  const C=S.contrats.filter(c=>c.vehicule===v.id&&c.statut!=='Annulé'&&c.date_dep);
+  const r=C.filter(c=>c.statut==='En cours'&&c.date_dep<=t).sort((a,b)=>b.date_dep.localeCompare(a.date_dep))[0]||null;
+  const nx=C.filter(c=>c.statut!=='Terminé'&&c.date_dep>t).sort((a,b)=>a.date_dep.localeCompare(b.date_dep))[0];
+  const k=r?(by('clients',r.client)||{}):{},vt=S.papiers.filter(x=>x.vehicule===v.id&&/visite/i.test(x.type||'')).map(x=>x.fin||'').sort().pop()||'';
+  const nm=((v.notes||'').match(/Nom dans Excel : ([^\n]+)/)||[])[1]||((v.marque||'')+' '+(v.modele||'')).trim();
+  return{'N°':i+1,'Voiture':nm,'Matricule':v.matricule||'','Nom & prénom':r?nomC(r.client):(v.etat&&v.etat!=='Disponible'?v.etat:'DISPONIBLE'),'Date sortie':r?fd(r.date_dep):'','Date entrée':r?fd(r.date_ret):'','Jours depuis':r?dd(r.date_dep,t)+' jours':'','Retard':r&&r.date_ret&&r.date_ret<t?dd(r.date_ret,t)+' j':'','Téléphone':r?(k.tel||''):'','Règlement':r?(paye(r)?'AV '+paye(r)+' DH':'0 DH'):'','Reste (DH)':r&&total(r)?reste(r):'','Heure':r?(r.h_dep||''):'','N° CTR':r?(r.numero||''):'','Prochaine réservation':nx?fd(nx.date_dep)+' '+nomC(nx.client):'','Visite':fd(vt)}})}
 function factRows(){const tva=(+cfg().tva||20)/100;return[...S.factures].sort((a,b)=>(a.numero||'').localeCompare(b.numero||'')).map(f=>{const C=(f.contrats||[]).map(id=>by('contrats',id)).filter(Boolean),ttc=sum(C,total),ht=ttc/(1+tva),r2=x=>Math.round(x*100)/100;return{'N° facture':f.numero||'','Date':fd(f.date),'Client / Société':nomC(f.payeur)||(C[0]?nomC(payeur(C[0])):''),'Contrats':C.map(c=>c.numero).join(', '),'Véhicules':C.map(c=>matV(c.vehicule)).join(', '),'Total HT (DH)':r2(ht),'TVA (DH)':r2(ttc-ht),'Total TTC (DH)':r2(ttc),'Payé (DH)':r2(sum(C,paye)),'Reste (DH)':r2(sum(C,reste))}})}
 function jourRows(d){const x=dayData(d),L=[];const c=(t,r)=>L.push({'Rubrique':t,'N° / Date':r.numero||'','Client':nomC(r.client),'Véhicule':matV(r.vehicule),'Période':fd(r.date_dep)+' → '+fd(finC(r)),'Jours':jours(r),'Montant (DH)':total(r),'Reste (DH)':reste(r)});
  x.dep.forEach(r=>c('Départ',r));x.ret.forEach(r=>c('Retour',r));x.enc.forEach(r=>c('En cours',r));
@@ -567,7 +575,7 @@ async function excel(){toast('Préparation du fichier Excel…');try{await loadX
  COLS.filter(c=>SC[c]).forEach(c=>{const sc=SC[c];const rows=[...S[c]].sort(sc.sort||((a,b)=>(a.created||0)-(b.created||0))).map(r=>rowFor(c,r));
   const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Vide:''}]);XLSX.utils.book_append_sheet(wb,ws,sheetName(c))});
  const cr=creditRows();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(cr.length?cr:[{Vide:''}]),'Crédit clients');
- [['Factures',factRows()],['Feuille du jour',jourRows(today())],['Alertes',alertes().map(a=>({'Type':a.g,'Détail':a.txt}))]].forEach(([n,rw])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rw.length?rw:[{Vide:''}]),n));
+ [['Liste de parc',parcRows()],['Factures',factRows()],['Feuille du jour',jourRows(today())],['Alertes',alertes().map(a=>({'Type':a.g,'Détail':a.txt}))]].forEach(([n,rw])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rw.length?rw:[{Vide:''}]),n));
  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});if(await dl('JLM_CAR_sauvegarde_'+today()+'.xlsx',buf))markBk()}
 
 /* ---------- formulaires ---------- */
