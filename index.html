@@ -123,7 +123,7 @@ setTimeout(function(){if(!window.__jlmok)show('Le chargement est très lent ou b
 .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .foot .btn{flex:1 1 140px}
 .pick{position:relative}
-.pr{display:grid;gap:4px;margin-top:4px}
+.pr{display:grid;gap:4px;margin-top:4px;max-height:360px;overflow-y:auto;overscroll-behavior:contain}
 .pr button{text-align:start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;cursor:pointer}
 .pr button.nw{color:var(--blue2);font-weight:600}
 .lbl{font-size:14px;font-weight:500;color:var(--mut);margin-bottom:6px}
@@ -645,9 +645,12 @@ function openForm(col,rec,onSaved,preset){const s=SC[col],isNew=!rec;const r=rec
  const form=m.querySelector('form');form.dataset.col=col;form.dataset.rid=r.id||'';const close=()=>{m.remove();stack.splice(stack.indexOf(m),1);if(!stack.length)document.body.style.overflow=''};
  const lv=()=>live(col,form,r,isNew);lv();
  form.addEventListener('input',e=>{if(e.target.classList.contains('pq'))pickSearch(e.target);lv()});
+ form.addEventListener('change',e=>{if(e.target.name==='date_dep'||e.target.name==='date_ret'){const pq=form.querySelector('.pick[data-col=vehicules] .pq'),pr=form.querySelector('.pick[data-col=vehicules] .pr');if(pq&&pr&&!pq.value&&pr.innerHTML)pickSearch(pq)}});
+ form.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('pq')&&!t.value){const pk=t.closest('.pick');if(pk&&pk.dataset.col==='vehicules'&&!pk.querySelector('input[type=hidden]').value)pickSearch(t)}});
  form.addEventListener('change',e=>{if(e.target.dataset.scan!==undefined){doScan(e.target).then(ok=>{if(ok&&col==='clients'&&iaCfg())runOcr(form,true).then(lv)});return}lv()});
  m.addEventListener('click',async e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.hasAttribute('data-x'))){close();return}if(!b)return;
-  if(b.dataset.pk){const p=b.closest('.pick');p.querySelector('input[type=hidden]').value=b.dataset.pk;p.querySelector('.pq').value=b.textContent;p.querySelector('.pr').innerHTML='';if(col==='contrats'&&p.dataset.col==='vehicules'){const v=by('vehicules',b.dataset.pk),pe=form.elements.prix,ke=form.elements.km_dep;if(v&&pe&&!pe.value&&v.prix)pe.value=v.prix;if(v&&ke&&!ke.value&&v.km)ke.value=v.km}lv();return}
+  if(b.dataset.sa){const p=b.closest('.pick');pickSearch(p.querySelector('.pq'),true);return}
+  if(b.dataset.pk){const p=b.closest('.pick');p.querySelector('input[type=hidden]').value=b.dataset.pk;p.querySelector('.pq').value=b.childNodes[0].textContent;p.querySelector('.pr').innerHTML='';if(col==='contrats'&&p.dataset.col==='vehicules'){const v=by('vehicules',b.dataset.pk),pe=form.elements.prix,ke=form.elements.km_dep;if(v&&pe&&!pe.value&&v.prix)pe.value=v.prix;if(v&&ke&&!ke.value&&v.km)ke.value=v.km}lv();return}
   if(b.dataset.nw){const p=b.closest('.pick');const c=p.dataset.col;openForm(c,null,(id,o)=>{p.querySelector('input[type=hidden]').value=id;p.querySelector('.pq').value=LAB[c]({id,...o});p.querySelector('.pr').innerHTML='';lv()},c==='clients'?{nom:p.querySelector('.pq').value}:{matricule:p.querySelector('.pq').value});return}
   if(b.hasAttribute('data-rmscan')){rmScan(b);return}
   if(b.hasAttribute('data-del')){if(b.dataset.c){await del(col,r.id);toast('Supprimé');close()}else{b.dataset.c=1;b.textContent='Confirmer la suppression'}return}
@@ -681,12 +684,12 @@ function openForm(col,rec,onSaved,preset){const s=SC[col],isNew=!rec;const r=rec
 
 function defaults(col){const t=today();return{contrats:{statut:'En cours',date_dep:t,h_dep:new Date().toTimeString().slice(0,5),date_ret:addD(t,1),mode:'Espèces',carb_dep:'Plein'},paiements:{date:t,mode:'Espèces'},depenses:{date:t,mode:'Espèces'},entretiens:{date:t},devis:{date:t,statut:'En attente',validite:7,date_dep:t,date_ret:addD(t,1)},infractions:{date:t,statut:'Non payée'},traites:{payees:0},accidents:{date:t,statut:'Ouvert'},papiers:{debut:t},clients:{type:'Particulier',nationalite:'Marocaine'},vehicules:{etat:'Disponible'}}[col]||{}}
 
-function pickSearch(inp){const p=inp.closest('.pick'),c=p.dataset.col,q=inp.value.toLowerCase().trim();p.querySelector('input[type=hidden]').value='';
- const out=p.querySelector('.pr');if(!q){out.innerHTML='';return}
+function pickSearch(inp,all){const p=inp.closest('.pick'),c=p.dataset.col,q=inp.value.toLowerCase().trim();p.querySelector('input[type=hidden]').value='';
+ const out=p.querySelector('.pr'),fm0=inp.closest('form'),vc=c==='vehicules'&&fm0&&fm0.dataset.col==='contrats';if(!q&&!vc){out.innerHTML='';return}
  let rows=S[c].filter(x=>(SRCH[c]||LAB[c])(x).toLowerCase().includes(q)),hid=0;const fm=inp.closest('form');
- if(c==='vehicules'&&fm&&fm.dataset.col==='contrats'){const st=fm.elements.statut?fm.elements.statut.value:'';if(st!=='Terminé'&&st!=='Annulé'){const a=(fm.elements.date_dep&&fm.elements.date_dep.value)||today(),b=(fm.elements.date_ret&&fm.elements.date_ret.value)||a;const n0=rows.length;rows=rows.filter(x=>x.etat!=='En panne'&&x.etat!=='Hors service'&&libre(x.id,a,b>=a?b:a,fm.dataset.rid));hid=n0-rows.length}}
- rows=rows.slice(0,8);
- out.innerHTML=(hid?`<p class="note">${hid} véhicule(s) déjà loué(s), réservé(s) ou en panne à ces dates : non affiché(s).</p>`:'')+rows.map(x=>`<button type="button" data-pk="${esc(x.id)}">${esc(LAB[c](x))}</button>`).join('')+`<button type="button" class="nw" data-nw="1">+ ${c==='clients'?'Nouveau client':'Nouveau véhicule'} « ${esc(inp.value)} »</button>`+(c==='clients'&&rows.length?'':'')}
+ if(c==='vehicules'&&fm&&fm.dataset.col==='contrats'){const st=fm.elements.statut?fm.elements.statut.value:'';if(st!=='Terminé'&&st!=='Annulé'){const a=(fm.elements.date_dep&&fm.elements.date_dep.value)||today(),b=(fm.elements.date_ret&&fm.elements.date_ret.value)||a;const n0=rows.length;rows=rows.filter(x=>x.etat!=='En panne'&&x.etat!=='Hors service'&&libre(x.id,a,b>=a?b:a,fm.dataset.rid));hid=n0-rows.length;if(all){rows=S[c].filter(x=>(SRCH[c]||LAB[c])(x).toLowerCase().includes(q)).sort((x,y)=>((x.modele||'')+x.matricule).localeCompare((y.modele||'')+y.matricule));hid=0}}}
+ if(vc&&!q)rows.sort((x,y)=>((x.modele||'')+x.matricule).localeCompare((y.modele||'')+y.matricule));else rows=rows.slice(0,8);
+ out.innerHTML=(vc&&!q?(all?`<p class="note"><b>Tous les véhicules (${rows.length})</b> — les occupés sont en gris</p>`:`<p class="note"><b>${rows.length} véhicule(s) disponible(s)</b> à ces dates — touchez pour choisir</p>`):'')+(hid?`<p class="note">${hid} véhicule(s) déjà loué(s), réservé(s) ou en panne à ces dates : non affiché(s).</p><button type="button" class="nw" data-sa="1">Afficher aussi les véhicules occupés</button>`:'')+rows.map(x=>{let o=null;if(all&&vc){const a=(fm0.elements.date_dep&&fm0.elements.date_dep.value)||today(),b=(fm0.elements.date_ret&&fm0.elements.date_ret.value)||a;o=conflit(x.id,a,b>=a?b:a,fm0.dataset.rid)}return`<button type="button" data-pk="${esc(x.id)}"${o?' style="opacity:.6"':''}>${esc(LAB[c](x))}${o?`<br><small style="color:#b91c1c">Occupé : contrat ${esc(o.numero||'')} — ${esc(nomC(o.client))}</small>`:''}</button>`}).join('')+(vc&&!q?'':`<button type="button" class="nw" data-nw="1">+ ${c==='clients'?'Nouveau client':'Nouveau véhicule'} « ${esc(inp.value)} »</button>`)+(c==='clients'&&rows.length?'':'')}
 
 function live(col,form,r,isNew){
  if(col==='devis'){const o={...r,...readForm(form,col)};const set=(n,v)=>{const e=form.querySelector(`[data-calc="${n}"]`);if(e)e.textContent=v};const j=jours(o);set('_jours',j?j+' jour(s)':'—');set('_total',dh(total(o)));const pe=form.elements.prix;if(pe&&!pe.value){const v=by('vehicules',o.vehicule),c=by('categories',o.categorie);const p=(v&&v.prix)||(c&&c.prix);if(p)pe.value=p}}
