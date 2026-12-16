@@ -25,7 +25,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid c
 .btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
 .btn.sec{background:transparent;color:var(--blue2);border:1px solid var(--line)}
 .btn.red{background:transparent;color:var(--bad);border:1px solid var(--line)}
-.btn.or{background:var(--acc)}
+.btn.or{background:var(--acc)}.btn.wa{background:#25d366;color:#fff}.pad{width:100%;height:220px;border:2px dashed #94a3b8;border-radius:12px;background:#fff;touch-action:none;display:block}.sgok{background:#e8f7ee;border:1px solid #9bd7b0;color:#14532d;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px}.sgwait{background:#fff7e0;border:1px solid #f6c400;color:#6b5100;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -398,7 +398,8 @@ function setView(){const c=cfg();return`<div class="bar"><h2>Paramètres</h2></d
  <div class="foot"><button class="btn">Enregistrer</button><button class="btn sec" type="button" onclick="this.form.conditions.value=window.JLM_COND">Remettre les conditions d'origine</button></div></form>
  <h3 class="sec">Mot de passe</h3><form id="pwc" class="box"><div class="fg"><label>Mot de passe actuel<input type="password" name="old" autocomplete="current-password"></label><label>Nouveau mot de passe (8+)<input type="password" name="n1" autocomplete="new-password"></label><label>Confirmer<input type="password" name="n2" autocomplete="new-password"></label></div><div class="foot"><button class="btn">Changer le mot de passe</button></div><p class="note">Compte : ${esc(user&&user.email||'')}. L'application se déconnecte toute seule après 30 minutes sans utilisation.</p></form>
  <h3 class="sec">Lecture automatique des documents (IA Google Gemini)</h3><form id="iaf" class="box"><p class="note">Permet de remplir la fiche client à partir des photos de la CIN, du permis et du passeport. Clé à créer sur aistudio.google.com (bouton « Get API key »).</p><div class="fg"><label class="w">Clé API Gemini<input name="key" autocomplete="off" value="${esc((S.config.find(x=>x.id==='ia')||{}).key||'')}"></label><label class="w">Modèle<input name="model" value="${esc((S.config.find(x=>x.id==='ia')||{}).model||'gemini-flash-latest')}"></label></div><div class="foot"><button class="btn">Enregistrer</button></div><p class="note">État : ${iaCfg()?'activé ✓':'non configuré'}</p></form>
- <h3 class="sec">Google Sheets (mise à jour automatique)</h3><form id="syncf" class="box"><p class="note">Chaque enregistrement dans l'application est envoyé automatiquement vers votre feuille Google Sheets.</p><div class="fg"><label class="w">Adresse du script Google (https://script.google.com/macros/s/…/exec)<input name="url" value="${esc((S.config.find(x=>x.id==='sync')||{}).url||'')}"></label><label class="w">Clé secrète<input name="key" value="${esc((S.config.find(x=>x.id==='sync')||{}).key||'')}"></label></div><div class="foot"><button class="btn">Enregistrer</button><button class="btn sec" type="button" data-dl="syncall">Tout envoyer maintenant</button></div><p class="note">État : ${syncCfg()?'activé ✓':'non configuré'}</p></form>
+ <h3 class="sec">Google Sheets (mise à jour automatique)</h3><form id="syncf" class="box"><p class="note">Chaque enregistrement dans l'application est envoyé automatiquement vers votre feuille Google Sheets.</p><div class="fg"><label class="w">Adresse du script Google (https://script.google.com/macros/s/…/exec)<input name="url" value="${esc((S.config.find(x=>x.id==='sync')||{}).url||'')}"></label><label class="w">Clé secrète<input name="key" value="${esc((S.config.find(x=>x.id==='sync')||{}).key||'')}"></label></div><div class="foot"><button class="btn">Enregistrer</button><button class="btn sec" type="button" data-dl="syncall">Tout envoyer maintenant</button></div><p class="note">État : ${syncCfg()?'activé ✓':'non configuré'}</p><p class="note">Les photos (CIN, permis, passeport…) sont aussi copiées automatiquement dans Google Drive, dossier « JLM CAR Documents ». ${(()=>{const L=docList(),se=driveSent();const n=L.filter(x=>se[x.id+'|'+x.path]).length;return `<b>${n} / ${L.length}</b> document(s) déjà copiés.`})()}</p><div class="foot"><button class="btn sec" type="button" data-dl="drive">Envoyer les documents vers Google Drive</button></div></form>
+ <h3 class="sec">Espace de stockage</h3><div class="box" id="espbox">${espView()}<div class="foot"><button class="btn sec" type="button" data-dl="espace">Calculer maintenant</button></div></div>
  <h3 class="sec">Importer des données</h3><div class="box"><p class="note">Pour importer un fichier préparé (JLM_CAR_import.json). Les éléments déjà importés sont mis à jour, pas dupliqués.</p><label class="btn sec" style="display:inline-grid;place-items:center">Choisir le fichier…<input type="file" id="impf" accept=".json,application/json" hidden></label><p class="note" id="impst">${esc(UI.imp||'')}</p></div>
  <h3 class="sec">Sauvegarde</h3><div class="box"><p>Toutes les données sont enregistrées dans votre compte Google (Firebase), sans limite de lignes. Vous pouvez aussi télécharger une copie complète (fichier JSON) à garder de côté.</p><div class="acts"><button class="btn" data-dl="xlsx">Sauvegarde Excel (pour OneDrive)</button><button class="btn" data-dl="docs">Sauvegarde des documents (ZIP)</button><button class="btn sec" data-dl="backup">Sauvegarde complète (JSON)</button></div><p class="note">Sur iPhone : après le téléchargement, choisissez « Enregistrer dans Fichiers » puis le dossier OneDrive. Le fichier Excel contient toutes les informations ; le fichier ZIP contient toutes les photos (CIN, permis, passeport, carte grise, assurance, PV…) rangées par dossier.</p>${bkLine()}${docLine()}
  <p class="note">${COLS.filter(c=>SC[c]).map(c=>SC[c].t+' : '+S[c].length).join(' · ')}</p></div>`}
@@ -453,10 +454,12 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-open],[d
  else if(b.dataset.chip){UI.chip.contrats=b.dataset.chip;render()}
  else if(b.dataset.dl==='parc'){printParc()}
  else if(b.dataset.dl==='jour'){const d=UI.day||today();dl('Feuille_du_jour_'+d+'.html',docHtml('Feuille du jour — '+fd(d),dayTables(dayData(d))))}
- else if(b.dataset.dl==='backup'){const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>!['securite','backup','backup_docs','sync','ia'].includes(x.id));dl('JLM_CAR_sauvegarde_'+today()+'.json',JSON.stringify(o,null,1)).then(x=>{if(x)markBk()})}
+ else if(b.dataset.dl==='backup'){const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>!['securite','backup','backup_docs','sync','ia','drive','espace'].includes(x.id));dl('JLM_CAR_sauvegarde_'+today()+'.json',JSON.stringify(o,null,1)).then(x=>{if(x)markBk()})}
  else if(b.dataset.dl==='xlsx')excel();
  else if(b.dataset.dl==='docs')docsZip();
- else if(b.dataset.dl==='syncall')syncAll();});
+ else if(b.dataset.dl==='syncall')syncAll();
+ else if(b.dataset.dl==='drive')driveSync(true);
+ else if(b.dataset.dl==='espace')espCalc();});
 $('#main').addEventListener('change',e=>{const t=e.target;if(t.id==='impf'){importFile(t);return}if(t.id==='dc'){UI.dc=t.value;render()}else if(t.id==='ysel'){UI.y=t.value;render()}});
 $('#main').addEventListener('input',e=>{const t=e.target;if(t.id==='q'){UI.q[t.dataset.col]=t.value;render()}else if(t.id==='psm'||t.id==='psd'){UI.ps={m:$('#psm').value,d:$('#psd').value};render()}else if(t.id==='dd'){UI.day=t.value;render()}else if(t.id==='ps0'){UI.ps0=t.value||today();render()}else if(t.id==='da'||t.id==='db'){UI[t.id]=t.value;render()}});
 $('#main').addEventListener('submit',async e=>{if(e.target.id==='iaf'){e.preventDefault();const f=e.target.elements;await save('config','ia',{key:f.key.value.trim(),model:f.model.value.trim()||'gemini-flash-latest'});toast('Enregistré');render();return}
@@ -467,7 +470,7 @@ $('#main').addEventListener('submit',async e=>{if(e.target.id==='iaf'){e.prevent
  if(e.target.id!=='cfg')return;e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.tva=+String(o.tva).replace(',','.')||20;await save('config','societe',o);toast('Paramètres enregistrés')});
 
 /* ---------- base de données ---------- */
-async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}setTimeout(()=>syncLater(col,id),300)}
+async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}setTimeout(()=>syncLater(col,id),300);if(o.scans&&Object.keys(o.scans).length)driveLater()}
 async function del(col,id){try{await deleteDoc(doc(fdb,col,id));setTimeout(()=>syncLater(col,id),300)}catch(err){toast('Erreur de suppression')}}
 const MIME={zip:'application/zip',html:'text/html',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 function dl(name,data){return new Promise(res=>{const ty=MIME[name.split('.').pop()]||'application/octet-stream';const blob=data instanceof Blob?data:new Blob([data],{type:ty});const file=new File([blob],name,{type:ty});
@@ -492,10 +495,93 @@ function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;co
  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
 const safeN=t=>String(t||'').replace(/[\\/:*?"<>|#&']/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'sans nom';
 let zipBusy=false;
-async function docsZip(){if(zipBusy)return;const L=[];const add=(dir,sub,r)=>Object.entries(r.scans||{}).forEach(([k,x])=>x&&x.id&&L.push({path:dir+'/'+safeN(sub)+'/'+safeN(k)+(x.ct==='application/pdf'?'.pdf':'.jpg'),id:x.id}));
+function docList(){const L=[];const add=(dir,sub,r)=>Object.entries(r.scans||{}).forEach(([k,x])=>x&&x.id&&L.push({path:dir+'/'+safeN(sub)+'/'+safeN(k)+(x.ct==='application/pdf'?'.pdf':'.jpg'),id:x.id}));
  S.clients.forEach(r=>add('Clients',((r.nom||'')+' '+(r.prenom||'')).trim()+(r.cin?' - '+r.cin:''),r));S.vehicules.forEach(r=>add('Vehicules',r.matricule,r));
  S.papiers.forEach(r=>add('Papiers',matV(r.vehicule)+' - '+(r.type||'')+(r.fin?' - '+r.fin:''),r));S.contrats.forEach(r=>add('Contrats',(r.numero||'')+' - '+nomC(r.client),r));
- S.accidents.forEach(r=>add('Accidents',matV(r.vehicule)+' - '+(r.date||''),r));S.infractions.forEach(r=>add('Infractions',matV(r.vehicule)+' - '+(r.date||'')+' - '+(r.type||''),r));
+ S.accidents.forEach(r=>add('Accidents',matV(r.vehicule)+' - '+(r.date||''),r));S.infractions.forEach(r=>add('Infractions',matV(r.vehicule)+' - '+(r.date||'')+' - '+(r.type||''),r));return L}
+/* ---------- signature électronique du contrat ---------- */
+function sigImg(r){const d=r.sig&&FC[r.sig];if(!d)return'';const t=r.sig_at?new Date(r.sig_at):null;return`<img class="cs" src="${d}" alt=""><span class="se">Signé électroniquement${t?' le '+t.toLocaleDateString('fr-FR')+' à '+t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''}${r.sig_mode==='distance'?' (à distance)':''}</span>`}
+function sigNote(r){if(r.sig){const t=new Date(r.sig_at||0);return`<p class="sgok">✓ Contrat signé par le client le ${t.toLocaleDateString('fr-FR')} à ${t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${r.sig_mode==='distance'?' (à distance)':' (à l\'agence)'}</p>`}if(r.sig_token)return`<p class="sgwait">⏳ Lien de signature envoyé — en attente de la signature du client</p>`;return''}
+function telWa(t){let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(/^0[5-7]\d{8}$/.test(d))d='212'+d.slice(1);return d.length>=10?d:''}
+function signMenu(r){if(!r||!r.id)return;const m=document.createElement('div');m.className='mod';m.style.zIndex='9000';
+ m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>Signature — Contrat N° ${esc(r.numero||'')}</h3><button class="x" type="button" data-x aria-label="Fermer">✕</button></header>${sigNote(r)}<div class="acts" style="flex-direction:column;align-items:stretch;margin-top:12px"><button class="btn or" type="button" data-s="ici">Signer sur ce téléphone (client présent)</button><button class="btn wa" type="button" data-s="lien">Envoyer le lien de signature par WhatsApp</button><button class="btn sec" type="button" data-x>Fermer</button></div><p class="note">Le lien à distance ouvre une page avec le contrat et les conditions générales ; le client signe avec son doigt. La signature arrive automatiquement dans l'application et sur le contrat imprimé.</p></div>`;
+ document.body.appendChild(m);m.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.hasAttribute('data-x'))){m.remove();return}if(!b)return;
+  if(b.dataset.s==='ici'){m.remove();signPad(r)}else if(b.dataset.s==='lien'){m.remove();signLien(r)}})}
+function signPad(r){const m=document.createElement('div');m.className='mod';m.style.zIndex='9000';const k=by('clients',r.client)||{};
+ m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>Signature du client</h3><button class="x" type="button" data-x aria-label="Fermer">✕</button></header><p class="note">${esc(nomC(r.client))} — Contrat N° ${esc(r.numero||'')} · ${esc(matV(r.vehicule))}. En signant, le client accepte le contrat et les conditions générales de location.</p><canvas class="pad"></canvas><div class="foot"><button class="btn sec" type="button" data-c>Effacer</button><button class="btn" type="button" data-ok>Valider le contrat ✓</button></div></div>`;
+ document.body.appendChild(m);const cv=m.querySelector('canvas');const pad=mkPad(cv);
+ m.addEventListener('click',async e=>{const b=e.target.closest('button');if(b&&b.hasAttribute('data-x')){m.remove();return}if(!b)return;if(b.hasAttribute('data-c')){pad.clear();return}
+  if(b.hasAttribute('data-ok')){if(!pad.n()){toast('Le client doit signer dans le cadre');return}b.disabled=true;try{await saveSig(r,pad.png(),'agence');m.remove();toast('✓ Contrat signé')}catch(_){b.disabled=false;toast('Échec de l\'enregistrement')}}})}
+function mkPad(cv){const ctx=cv.getContext('2d');let dr=false,n=0,lx=0,ly=0;const fit=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.scale(d,d);ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0b1a4a'};fit();
+ const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ cv.addEventListener('pointerdown',e=>{dr=true;cv.setPointerCapture(e.pointerId);[lx,ly]=pt(e);ctx.beginPath();ctx.arc(lx,ly,1.2,0,7);ctx.fillStyle='#0b1a4a';ctx.fill();n++});
+ cv.addEventListener('pointermove',e=>{if(!dr)return;const[x,y]=pt(e);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x,y);ctx.stroke();lx=x;ly=y;n++});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,()=>dr=false));
+ return{n:()=>n,clear(){ctx.clearRect(0,0,cv.width,cv.height);n=0},png(){const W=cv.width,H=cv.height,dd=ctx.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=0,y1=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(dd[(y*W+x)*4+3]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const pd=10;x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(W,x1+pd);y1=Math.min(H,y1+pd);const w=x1-x0,h=y1-y0,s=Math.min(1,600/w,240/h);const o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*s));o.height=Math.max(1,Math.round(h*s));o.getContext('2d').drawImage(cv,x0,y0,w,h,0,0,o.width,o.height);return o.toDataURL('image/png')}}}
+async function saveSig(r,data,mode){const id=uid();await setDoc(doc(fdb,'fichiers',id),{data,ct:'image/png',created:Date.now()});FC[id]=data;const cur=by('contrats',r.id)||r;const o={...cur,sig:id,sig_at:Date.now(),sig_mode:mode,updated:Date.now()};delete o.sig_token;await save('contrats',r.id,o)}
+async function signLien(r){const c=syncCfg();if(!c){toast('Configurez d\'abord Google Sheets dans Paramètres');return}
+ const w=window.open('','_blank');const g=cfg(),k=by('clients',r.client)||{},v=by('vehicules',r.vehicule)||{},j=jours(r),tt=total(r);
+ const token=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const data={societe:g.nom||'JLM CAR',numero:r.numero||'',client:nomC(r.client),cin:k.cin||'',permis:k.permis||'',vehicule:((v.marque||'')+' '+(v.modele||'')).trim()+' — '+(v.matricule||''),depart:fd(r.date_dep)+(r.h_dep?' '+r.h_dep:''),retour:fd(r.date_ret)+(r.h_ret?' '+r.h_ret:''),jours:j,prix:n2(+r.prix||0)+' DH',total:n2(tt)+' DH',avance:n2(paye(r))+' DH',caution:r.caution?n2(r.caution)+' DH':'',conditions:condHtml(g.conditions),pied:'Adresse : 13 rue Bar Leduc Mustapha El Maani, Casablanca — Tél : 06 61 85 68 34'};
+ const ok=await syncPost({signreq:{token,numero:r.numero||'',data}});if(!ok){if(w)w.close();toast('Échec (Internet ?)');return}
+ try{await save('contrats',r.id,{...(by('contrats',r.id)||r),sig_token:token})}catch(_){}
+ const url=c.url+'?s='+token;const txt=`Bonjour ${nomC(r.client)},\nVoici votre contrat de location N° ${r.numero||''} — ${g.nom||'JLM CAR'}.\nMerci de le lire et de le signer ici :\n${url}`;
+ const t=telWa(k.tel);const u=(t?'https://wa.me/'+t:'https://wa.me/')+'?text='+encodeURIComponent(txt);if(w)w.location=u;else location.href=u;sigWatch()}
+let sigBusy=false,sigT=0;
+async function sigCheck(){const c=syncCfg();if(!c||sigBusy)return;const P=S.contrats.filter(r=>r.sig_token&&!r.sig);if(!P.length)return;sigBusy=true;
+ try{const res=await fetch(c.url+'?q=sigs&k='+encodeURIComponent(c.key));const j=await res.json();if(!j.ok)return;const done=[];
+  for(const x of j.sigs||[]){const r=S.contrats.find(q=>q.sig_token===x.token);if(!r||r.sig){done.push(x.token);continue}
+   try{await saveSig(r,x.data,'distance');done.push(x.token);toast('✍️ Contrat N° '+(r.numero||'')+' signé par le client');try{if(window.Notification&&Notification.permission==='granted')new Notification('Contrat N° '+(r.numero||'')+' signé',{body:nomC(r.client)+' vient de signer le contrat.'})}catch(_){}}catch(_){}}
+  if(done.length)syncPost({sigok:done})}catch(_){}finally{sigBusy=false}}
+function sigWatch(){clearInterval(sigT);sigT=setInterval(()=>{if(user&&!document.hidden)sigCheck()},45000);setTimeout(sigCheck,3000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)setTimeout(sigCheck,1500)});
+/* ---------- photos état des lieux via WhatsApp ---------- */
+function waEtat(r,sens,f){const g=k=>(f&&f.elements[k]&&f.elements[k].value)||r[k]||'';const v=by('vehicules',g('vehicule'))||{};
+ const ret=sens==='RETOUR';const km=g(ret?'km_ret':'km_dep'),ca=g(ret?'carb_ret':'carb_dep');const d=(ret?g('date_ret_reelle')||today():g('date_dep')||today()).slice(0,10).split('-').reverse().join('/');
+ const t=['N° '+(r.numero||''),(v.matricule||'')+((v.marque||v.modele)?' ('+((v.marque||'')+' '+(v.modele||'')).trim()+')':''),sens+' '+d,km?Number(km).toLocaleString('fr-FR')+' km':'',ca?'Carburant : '+ca:'',nomC(g('client'))].filter(Boolean).join(' – ');
+ window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+/* ---------- espace de stockage ---------- */
+const GO=1073741824;
+function oct(n){n=+n||0;return n>=GO?(n/GO).toFixed(2).replace('.',',')+' Go':n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(n/1024))+' Ko'}
+function quand(libre,parMois){if(libre<=0)return'<b style="color:#d9534f">plein</b>';if(!(parMois>0))return'pas de croissance prévue';const m=libre/parMois;if(m>600)return'plus de 50 ans';const d=new Date();d.setMonth(d.getMonth()+Math.floor(m));const mm=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][d.getMonth()];return`vers <b>${mm} ${d.getFullYear()}</b> (dans ~${m>=24?Math.round(m/12)+' ans':Math.max(1,Math.round(m))+' mois'})`}
+function barre(u,t){const p=Math.min(100,t?u/t*100:0);const c=p>85?'#d9534f':p>60?'#f0ad4e':'#14286e';return`<div style="height:12px;border-radius:6px;background:#e6e9f2;overflow:hidden;margin:6px 0"><div style="height:100%;width:${Math.max(p,1).toFixed(1)}%;background:${c}"></div></div>`}
+function espStats(){const L=docList();const data=new Blob([JSON.stringify(COLS.filter(c=>c!=='config').map(c=>S[c]))]).size;
+ const E=(S.config.find(x=>x.id==='espace')||{});
+ const avgPh=E.docsN?E.docs/E.docsN:400*1024; // taille moyenne d'une photo
+ const cl=S.clients.map(r=>Object.values(r.scans||{}).filter(x=>x&&x.id).length).filter(n=>n);const perC=Math.max(3,cl.length?cl.reduce((a,b)=>a+b,0)/cl.length:3);
+ const lim=new Date();lim.setDate(lim.getDate()-90);const l9=lim.toISOString().slice(0,10);let nc=S.contrats.filter(r=>(r.date_dep||'').slice(0,10)>=l9).length/3;if(!nc)nc=30;
+ const phM=nc*perC; // photos par mois (prudent : chaque contrat = nouveau client)
+ const fbUsed=data*2+L.length*avgPh*1.37, fbM=phM*avgPh*1.37+data*2/Math.max(1,S.contrats.length)*nc;
+ const sav=E.sauvLast||150*1024;
+ return{L,data,E,avgPh,phM,nc,fbUsed,fbM,sav}}
+function espView(){const x=espStats(),E=x.E;
+ const fb=`<p><b>Application (Firebase)</b> — gratuit : 1 Go</p>${barre(x.fbUsed,GO)}<p class="note">Utilisé ≈ <b>${oct(x.fbUsed)}</b> / 1 Go (${(x.fbUsed/GO*100).toFixed(1).replace('.',',')} %) : données ${oct(x.data*2)} + ${x.L.length} photo(s) ${oct(x.L.length*x.avgPh*1.37)}.<br>Croissance ≈ ${oct(x.fbM)} par mois (${Math.round(x.nc)} contrats/mois, ~${Math.round(x.phM)} photos/mois).<br>Plein : ${quand(GO-x.fbUsed,x.fbM)}</p>`;
+ let gd;if(E.limit){const jlm=(E.docs||0)+(E.sauv||0);const gM=x.phM*x.avgPh+x.sav*30;gd=`<p><b>Google Drive</b> (compte ${esc(user&&user.email||'')}) — ${oct(E.limit)}, partagé avec Gmail et Photos</p>${barre(E.used,E.limit)}<p class="note">Utilisé : <b>${oct(E.used)}</b> / ${oct(E.limit)} (${(E.used/E.limit*100).toFixed(1).replace('.',',')} %) — dont JLM CAR : ${oct(jlm)} (documents ${oct(E.docs)} · ${E.docsN||0} fichiers, sauvegardes ${oct(E.sauv)} · ${E.sauvN||0} fichiers).<br>Croissance JLM CAR ≈ ${oct(gM)} par mois (photos + 1 sauvegarde Excel par jour).<br>Plein : ${quand(E.limit-E.used,gM)}</p>`}
+ else gd=`<p><b>Google Drive</b> — 15 Go gratuits (partagés avec Gmail et Photos)</p><p class="note">Appuyez sur « Calculer maintenant » pour lire l'espace réel (le script Google doit être à jour).</p>`;
+ const zip=E.docs||x.L.length*x.avgPh, xl=x.sav, od=5*GO;
+ const o=`<p><b>OneDrive</b> — gratuit : 5 Go (l'application ne peut pas lire l'espace utilisé)</p><p class="note">1 sauvegarde Excel ≈ <b>${oct(xl)}</b> → 1 par jour = ${oct(xl*365)} par an → 5 Go pleins : ${quand(od,xl*30)}.<br>1 sauvegarde ZIP des photos ≈ <b>${oct(zip)}</b> → ${zip<1048576?'encore très petit.':'5 Go = ~'+Math.floor(od/zip)+' ZIP.'} Les photos étant déjà copiées dans Google Drive, gardez seulement le dernier ZIP.</p>`;
+ return fb+'<hr style="border:0;border-top:1px solid #e3e6ee;margin:12px 0">'+gd+'<hr style="border:0;border-top:1px solid #e3e6ee;margin:12px 0">'+o+(E.at?`<p class="note">Dernier calcul : ${new Date(E.at).toLocaleString('fr-FR')}</p>`:'')}
+async function espCalc(){const c=syncCfg();let r=null;
+ if(c){toast('Lecture de l\'espace Google…');try{const res=await fetch(c.url+'?q=espace&k='+encodeURIComponent(c.key));r=await res.json()}catch(_){r=null}}
+ const E={...(S.config.find(x=>x.id==='espace')||{}),at:Date.now()};
+ if(r&&r.ok){Object.assign(E,{used:r.used,limit:r.limit,docs:r.docs,docsN:r.docsN,sauv:r.sauv,sauvN:r.sauvN,sauvLast:r.sauvLast||E.sauvLast})}
+ try{await save('config','espace',E)}catch(_){}
+ const bx=document.getElementById('espbox');if(bx)bx.firstElementChild&&(bx.innerHTML=espView()+'<div class="foot"><button class="btn sec" type="button" data-dl="espace">Calculer maintenant</button></div>');
+ toast(r&&r.ok?'Espace mis à jour':c?'Google Drive non lu : mettez à jour le script Google (nouvelle version)':'Calcul fait (Google Sheets non configuré)')}
+/* ---------- documents vers Google Drive (via le script Google) ---------- */
+let driveBusy=false,driveT=null;
+function driveSent(){return((S.config.find(x=>x.id==='drive')||{}).sent)||{}}
+function driveLater(){if(!syncCfg())return;clearTimeout(driveT);driveT=setTimeout(()=>driveSync(false),4000)}
+async function driveSync(manual){if(!syncCfg()){if(manual)toast('Renseignez d\'abord l\'adresse et la clé Google Sheets');return}if(driveBusy)return;
+ const sent={...driveSent()},todo=docList().filter(x=>!sent[x.id+'|'+x.path]);if(!todo.length){if(manual)toast('Tous les documents sont déjà dans Google Drive ✓');return}
+ driveBusy=true;let ok=0;
+ try{for(let i=0;i<todo.length;i++){if(manual)toast('Envoi vers Google Drive '+(i+1)+' / '+todo.length+'…');let d='';try{d=await getFile(todo[i].id)}catch(_){}if(!d)continue;
+  if(await syncPost({photo:{path:todo[i].path,data:d}})){sent[todo[i].id+'|'+todo[i].path]=1;ok++}
+  if(ok&&ok%5===0)await save('config','drive',{sent}).catch(()=>{})}
+  if(ok)await save('config','drive',{sent}).catch(()=>{});if(manual)toast(ok+' document(s) envoyé(s) vers Google Drive ✓')}
+ finally{driveBusy=false;render()}}
+async function docsZip(){if(zipBusy)return;const L=docList();
  if(!L.length){toast('Aucun document scanné pour le moment');return}
  zipBusy=true;const F=[],seen=new Set();let miss=0;
  try{for(let i=0;i<L.length;i++){toast('Préparation des documents '+(i+1)+' / '+L.length+'…');let d='';try{d=await getFile(L[i].id)}catch(_){}
@@ -590,10 +676,10 @@ async function runOcr(form,auto){const c=iaCfg();const sheet=form.closest('.shee
 /* ---------- après un nouveau contrat ---------- */
 function askYN(title,txt,yes,no){return new Promise(res=>{const m=document.createElement('div');m.className='mod';m.style.zIndex='9999';m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>${esc(title)}</h3></header><p style="margin:12px 0;line-height:1.5">${esc(txt)}</p><div class="foot"><button class="btn sec" type="button" data-n>${esc(no)}</button><button class="btn" type="button" data-y>${esc(yes)}</button></div></div>`;document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target.closest('[data-y]')){m.remove();res(true)}else if(e.target.closest('[data-n]')||e.target===m){m.remove();res(false)}})})}
 function afterNew(rec){const m=document.createElement('div');m.className='mod';
- m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>Contrat N° ${esc(rec.numero||'')} enregistré</h3><button class="x" type="button" data-x aria-label="Fermer">✕</button></header><div class="acts" style="flex-direction:column;align-items:stretch"><button class="btn or" type="button" data-a="print">Imprimer le contrat</button><button class="btn or" type="button" data-a="printc">Contrat + conditions</button><button class="btn" type="button" data-a="fact">Facture avec avance</button><button class="btn" type="button" data-a="facts">Facture sans crédit</button><button class="btn sec" type="button" data-x>Fermer</button></div></div>`;
+ m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>Contrat N° ${esc(rec.numero||'')} enregistré</h3><button class="x" type="button" data-x aria-label="Fermer">✕</button></header><div class="acts" style="flex-direction:column;align-items:stretch"><button class="btn or" type="button" data-a="print">Imprimer le contrat</button><button class="btn or" type="button" data-a="printc">Contrat + conditions</button><button class="btn" type="button" data-a="fact">Facture avec avance</button><button class="btn" type="button" data-a="facts">Facture sans crédit</button><button class="btn wa" type="button" data-a="wa_s">Photos WhatsApp (sortie)</button><button class="btn or" type="button" data-a="sign">✍️ Signature client</button><button class="btn sec" type="button" data-x>Fermer</button></div></div>`;
  $('#mods').appendChild(m);document.body.style.overflow='hidden';
  const close=()=>{m.remove();if(!stack.length)document.body.style.overflow=''};
- m.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.hasAttribute('data-x'))){close();return}if(!b)return;const c=by('contrats',rec.id)||rec;if(b.dataset.a==='print'||b.dataset.a==='printc')printContrat(c,b.dataset.a==='printc');else if(b.dataset.a==='fact'||b.dataset.a==='facts')factureContrats([c],null,b.dataset.a==='facts')})}
+ m.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===m||(b&&b.hasAttribute('data-x'))){close();return}if(!b)return;const c=by('contrats',rec.id)||rec;if(b.dataset.a==='print'||b.dataset.a==='printc')printContrat(c,b.dataset.a==='printc');else if(b.dataset.a==='fact'||b.dataset.a==='facts')factureContrats([c],null,b.dataset.a==='facts');else if(b.dataset.a==='wa_s')waEtat(c,'SORTIE');else if(b.dataset.a==='sign')signMenu(c)})}
 async function excel(){toast('Préparation du fichier Excel…');try{await loadX()}catch(_){toast('Impossible de préparer Excel (Internet ?)');return}
  const wb=XLSX.utils.book_new();
  COLS.filter(c=>SC[c]).forEach(c=>{const sc=SC[c];const rows=[...S[c]].sort(sc.sort||((a,b)=>(a.created||0)-(b.created||0))).map(r=>rowFor(c,r));
@@ -634,7 +720,7 @@ function readForm(form,col){const o={};SC[col].f.forEach(([n,,t='text'])=>{if(t=
 function openForm(col,rec,onSaved,preset){const s=SC[col],isNew=!rec;const r=rec?{...rec}:{...defaults(col),...(preset||{})};
  const m=document.createElement('div');m.className='mod';
  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>${isNew?'Ajouter '+s.one:esc(s.title(r))}</h3><button class="x" type="button" data-x aria-label="Fermer">✕</button></header>
- ${!isNew&&col==='contrats'?`<div class="acts"><button class="btn or" type="button" data-a="print">Imprimer le contrat</button><button class="btn or" type="button" data-a="printc">Contrat + conditions</button><button class="btn" type="button" data-a="fact">Facture avec avance</button><button class="btn" type="button" data-a="facts">Facture sans crédit</button><button class="btn sec" type="button" data-a="pay">+ Paiement</button>${r.statut==='En cours'?'<button class="btn sec" type="button" data-a="ret">Retour du véhicule</button>':''}</div>`:''}
+ ${!isNew&&col==='contrats'?`<div class="acts"><button class="btn or" type="button" data-a="print">Imprimer le contrat</button><button class="btn or" type="button" data-a="printc">Contrat + conditions</button><button class="btn" type="button" data-a="fact">Facture avec avance</button><button class="btn" type="button" data-a="facts">Facture sans crédit</button><button class="btn sec" type="button" data-a="pay">+ Paiement</button>${r.statut==='En cours'?'<button class="btn sec" type="button" data-a="ret">Retour du véhicule</button>':''}<button class="btn wa" type="button" data-a="wa_s">Photos WhatsApp (sortie)</button><button class="btn wa" type="button" data-a="wa_r">Photos WhatsApp (retour)</button><button class="btn or" type="button" data-a="sign">✍️ Signature client</button></div>${sigNote(r)}`:''}
  ${!isNew&&col==='devis'?`<div class="acts"><button class="btn or" type="button" data-a="pdevis">Imprimer le devis</button><button class="btn" type="button" data-a="conv">Convertir en contrat</button></div>`:''}
  ${!isNew&&col==='traites'?`<div class="acts"><button class="btn or" type="button" data-a="tpay">Échéance payée (+1)</button></div>`:''}
  ${!isNew&&col==='clients'?`<div class="acts"><button class="btn or" type="button" data-a="newc">+ Nouveau contrat pour ce client</button><button class="btn sec" type="button" data-a="factg">Facture groupée (non soldés)</button></div>`:''}
@@ -656,6 +742,8 @@ function openForm(col,rec,onSaved,preset){const s=SC[col],isNew=!rec;const r=rec
   if(b.hasAttribute('data-del')){if(b.dataset.c){await del(col,r.id);toast('Supprimé');close()}else{b.dataset.c=1;b.textContent='Confirmer la suppression'}return}
   if(b.dataset.a==='ocr'){runOcr(form,false).then(lv);return}
   if(b.dataset.a==='print'||b.dataset.a==='printc'){printContrat(by('contrats',r.id)||r,b.dataset.a==='printc');return}
+  if(b.dataset.a==='sign'){signMenu(by('contrats',r.id)||r);return}
+  if(b.dataset.a==='wa_s'||b.dataset.a==='wa_r'){waEtat(by('contrats',r.id)||r,b.dataset.a==='wa_s'?'SORTIE':'RETOUR',form);return}
   if(b.dataset.a==='fact'||b.dataset.a==='facts'){factureContrats([by('contrats',r.id)||r],null,b.dataset.a==='facts');return}
   if(b.dataset.a==='factg'){const L=S.contrats.filter(c=>payeur(c)===r.id&&c.statut!=='Annulé'&&reste(c)>0.5);if(!L.length){toast('Aucun contrat non soldé');return}factureContrats(L,r.id);return}
   if(b.dataset.a==='pay'){const c=by('contrats',r.id)||r;openForm('paiements',null,null,{contrat:r.id,montant:Math.max(0,Math.round(reste(c)))});return}
@@ -670,7 +758,7 @@ function openForm(col,rec,onSaved,preset){const s=SC[col],isNew=!rec;const r=rec
   if(col==='contrats'&&!o.vehicule){toast('Choisissez un véhicule');return}
   if(col==='contrats'&&o.statut!=='Terminé'&&o.statut!=='Annulé'&&o.date_dep){const cf=conflit(o.vehicule,o.date_dep,(o.date_ret&&o.date_ret>=o.date_dep)?o.date_ret:o.date_dep,r.id);if(cf&&!await askYN('Véhicule déjà loué','Le véhicule '+matV(o.vehicule)+' est déjà sur le contrat N° '+(cf.numero||'')+' — '+nomC(cf.client)+' (du '+fd(cf.date_dep)+' au '+fd(finC(cf))+'). Si la voiture est rentrée, faites d\'abord « Retour du véhicule » sur ce contrat.','Enregistrer quand même','Annuler'))return}
   const id=r.id||uid();const avance=+o.avance||0;delete o.avance;
-  const doc={...(rec||{}),...o,updated:Date.now()};if(isNew)doc.created=Date.now();
+  const doc={...(rec||{}),...((rec&&rec.id&&by(col,rec.id))||{}),...o,updated:Date.now()};if(isNew)doc.created=Date.now();
   if(col==='contrats'&&isNew&&!doc.numero)doc.numero=seqNum();
   if(col==='devis'&&isNew&&!doc.numero)doc.numero=seqDevis();
   if(col==='entretiens'&&!doc.prochain_km&&doc.km){const c=cfg();if(doc.type==='Vidange')doc.prochain_km=+doc.km+(+c.int_vidange||10000);if(doc.type==='Chaîne de distribution')doc.prochain_km=+doc.km+(+c.int_chaine||60000)}
@@ -778,7 +866,7 @@ body{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#1e29
 .tl.rest{border:0;border-radius:3mm;padding:2mm 3mm;font-weight:800;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca}
 .sig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3mm}
 .sig div{border:1.5px dashed #94a3b8;border-radius:3.5mm;height:36mm;padding:1.5mm 3mm;font-size:8pt;color:#475569;font-weight:700;position:relative;background:#f8fafc}
-.sig img{position:absolute;right:3mm;bottom:1.5mm;height:28mm;max-width:66%;object-fit:contain}
+.sig img{position:absolute;right:3mm;bottom:1.5mm;height:28mm;max-width:66%;object-fit:contain}.sig img.cs{left:3mm;right:auto;bottom:5mm;height:22mm;max-width:90%}.sig .se{position:absolute;left:3mm;bottom:1.2mm;font-size:6.5pt;font-weight:400;color:#64748b}
 .ft{margin-top:auto;text-align:center;font-size:7.3pt;color:#64748b;border-top:1.2mm solid #f6c400;padding-top:2mm;line-height:1.55}
 .ft b{color:#1e293b}
 .legal{font-size:7.5pt;color:#475569;text-align:center}
@@ -806,16 +894,18 @@ const plate=m=>m?`<span class="plate">${esc(m)}</span>`:'&nbsp;';
 const card2=(t,inner,st='')=>`<div class="card" ${st?`style="${st}"`:''}><h2>${esc(t)}</h2>${inner}</div>`;
 const tl=(a,b,cls='')=>`<div class="tl ${cls}"><span>${a}</span>${cls?`<span>${b}</span>`:`<b>${b}</b>`}</div>`;
 function drv2(k){return kv2([['Nom et prénom',((k.nom||'')+' '+(k.prenom||'')).trim()],['Nationalité',k.nationalite||''],['Né(e) le',fd(k.naissance)],['Téléphone',[k.tel,k.tel2].filter(Boolean).join(' / ')],['CIN / Passeport',[k.cin,k.cin_date?'le '+fd(k.cin_date):'',k.cin_lieu?'à '+k.cin_lieu:''].filter(Boolean).join(' ')],['Permis N°',[k.permis,k.permis_date?'le '+fd(k.permis_date):'',k.permis_lieu?'à '+k.permis_lieu:''].filter(Boolean).join(' ')],['Adresse au Maroc',[k.adresse,k.ville].filter(Boolean).join(', ')],['Adresse à l’étranger',k.adresse_etr||'']])}
-function printContrat(r,withCond){const c=cfg(),k1=by('clients',r.client)||{},k2=r.client2?by('clients',r.client2):null,v=by('vehicules',r.vehicule)||{},tva=(+c.tva||20)/100;
+function printContrat(r,withCond){if(r.sig&&FC[r.sig]===undefined){const w=window.open('','_blank');getFile(r.sig).catch(()=>{FC[r.sig]=''}).then(()=>{const h=contratHtml(r,withCond);if(w){w.document.open();w.document.write(h);w.document.close()}else dl('Contrat_'+(r.numero||'')+'.html',h)});return}
+ openDoc('Contrat_'+(r.numero||'')+'.html',contratHtml(r,withCond))}
+function contratHtml(r,withCond){const c=cfg(),k1=by('clients',r.client)||{},k2=r.client2?by('clients',r.client2):null,v=by('vehicules',r.vehicule)||{},tva=(+c.tva||20)/100;
  const j=jours(r),tt=total(r),ht=tt/(1+tva),pa=paye(r),pr=+r.prix||0;
  const chips=`<div class="chips"><div class="chip"><span>Départ</span><b>${esc(fd(r.date_dep)+(r.h_dep?' · '+r.h_dep:''))}</b><i>${esc(r.lieu||'—')}</i></div><div class="chip"><span>${r.date_ret_reelle?'Retour réel':'Retour prévu'}</span><b>${esc(fd(r.date_ret_reelle||r.date_ret)+(r.h_ret?' · '+r.h_ret:''))}</b><i>${esc(r.lieu_ret||'—')}</i></div><div class="chip"><span>Durée</span><b>${j} jour${j>1?'s':''}</b><i>Prolongation : ${esc(r.prolongation||'—')}</i></div><div class="chip or"><span>Prix / jour TTC</span><b>${pr?n2(pr)+' DH':'&nbsp;'}</b><i>Caution : ${r.caution?esc(n2(r.caution))+' DH':'—'}</i></div></div>`;
  const veh=card2('Véhicule',kv2([['Marque / modèle',((v.marque||'')+' '+(v.modele||'')).trim()],['Immatriculation',plate(v.matricule),1],['Km départ',r.km_dep?r.km_dep+' km':''],['Carburant départ',r.carb_dep||''],['Poste radio',r.radio||''],[r.payeur?'Facturé à':'Km retour',r.payeur?nomC(r.payeur):(r.km_ret?r.km_ret+' km':'')]],'c3'));
  const mt=card2('Montant',`<div class="tot">${tl(j+' jour'+(j>1?'s':'')+' × '+n2(pr),n2(j*pr)+' DH')}${+r.frais?tl('Frais',n2(r.frais)+' DH'):''}${+r.remise?tl('Remise','− '+n2(r.remise)+' DH'):''}${tl('Total HT',n2(ht)+' DH')}${tl('TVA '+esc(c.tva)+' %',n2(tt-ht)+' DH')}${tl('TOTAL TTC',n2(tt)+' DH','big')}${tl('Avance versée',n2(pa)+' DH')}${tl('Reste à payer',n2(Math.max(0,tt-pa))+' DH','rest')}</div>`);
  const etat=card2('État du véhicule',`<div class="car"><img src="${IMG.voiture}" alt=""><div class="kv"><div><span>Carburant retour</span><b>${esc(r.carb_ret||'')||'&nbsp;'}</b></div>${r.payeur?`<div><span>Km retour</span><b>${r.km_ret?esc(r.km_ret)+' km':'&nbsp;'}</b></div>`:''}<div><span>Observations</span><b>${esc(r.notes||'')||'&nbsp;'}</b></div></div></div>`);
- const sig=k2?`<div class="sig"><div>Conducteur 1<br><small style="font-weight:400">« Lu et approuvé »</small></div><div>Conducteur 2<br><small style="font-weight:400">« Lu et approuvé »</small></div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>`:`<div class="sig" style="grid-template-columns:1fr 1fr"><div>Le locataire<br><small style="font-weight:400">« Lu et approuvé »</small></div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>`;
+ const sig=k2?`<div class="sig"><div>Conducteur 1<br><small style="font-weight:400">« Lu et approuvé »</small>${sigImg(r)}</div><div>Conducteur 2<br><small style="font-weight:400">« Lu et approuvé »</small></div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>`:`<div class="sig" style="grid-template-columns:1fr 1fr"><div>Le locataire<br><small style="font-weight:400">« Lu et approuvé »</small>${sigImg(r)}</div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>`;
  const p1=`${hd2(c,'CONTRAT DE LOCATION','N° '+(r.numero||''))}${chips}${veh}${card2('Conducteur principal',drv2(k1))}${k2?card2('2ᵉ conducteur',kv2([['Nom et prénom',((k2.nom||'')+' '+(k2.prenom||'')).trim()],['CIN / Passeport',k2.cin||''],['Permis N°',k2.permis||''],['Téléphone',k2.tel||'']])):''}<div class="row r3">${etat}${mt}</div><p class="legal">Le locataire reconnaît avoir pris connaissance des conditions générales de location${withCond?' (au verso)':''} et les accepter.</p>${sig}${ft2(c)}`;
- const p2=`${hd2(c,'CONDITIONS GÉNÉRALES','Contrat N° '+(r.numero||''))}<div class="card"><h2>Termes et conditions générales de location — ${esc(c.nom)}</h2><div class="cond">${condHtml(c.conditions)}</div></div><div class="sig" style="grid-template-columns:1fr 1fr"><div>Le locataire<br><small style="font-weight:400">« Lu et approuvé, bon pour accord »</small></div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>${ft2(c)}`;
- openDoc('Contrat_'+(r.numero||'')+'.html',doc2('Contrat N° '+(r.numero||''),withCond?[p1,p2]:[p1]))}
+ const p2=`${hd2(c,'CONDITIONS GÉNÉRALES','Contrat N° '+(r.numero||''))}<div class="card"><h2>Termes et conditions générales de location — ${esc(c.nom)}</h2><div class="cond">${condHtml(c.conditions)}</div></div><div class="sig" style="grid-template-columns:1fr 1fr"><div>Le locataire<br><small style="font-weight:400">« Lu et approuvé, bon pour accord »</small>${sigImg(r)}</div><div>${esc(c.nom)} — cachet et signature<img src="${IMG.cachet}" alt=""></div></div>${ft2(c)}`;
+ return doc2('Contrat N° '+(r.numero||''),withCond?[p1,p2]:[p1])}
 function printDevis(r){const c=cfg(),tva=(+c.tva||20)/100,P=by('clients',r.client)||{},v=by('vehicules',r.vehicule),cat=by('categories',r.categorie);const tt=total(r),ht=tt/(1+tva),j=jours(r);
  const body=`<table style="margin-bottom:8px"><tr><th>N° devis</th><td><b>${esc(r.numero||'')}</b></td><th>Date</th><td>${esc(fd(r.date))}</td></tr><tr><th>Validité</th><td colspan="3">${esc(r.validite||7)} jours</td></tr></table>
  <h2>CLIENT</h2><table><tr><th>Nom</th><td colspan="3">${esc(((P.nom||'')+' '+(P.prenom||'')).trim())}</td></tr><tr><th>${P.type==='Société'?'ICE':'CIN / Passeport'}</th><td>${esc(P.type==='Société'?(P.ice||''):(P.cin||''))}</td><th>Téléphone</th><td>${esc(P.tel||'')}</td></tr></table>
@@ -863,7 +953,7 @@ setInterval(()=>{if(user&&Date.now()-last>30*60e3)lockNow()},30e3);
 drawNav();
 onAuthStateChanged(auth,u=>{unsubs.forEach(f=>f());unsubs=[];ready=false;COLS.forEach(c=>S[c]=[]);user=u;$('#lock').dataset.m='';
  if(!u){render();return}
- const got=new Set();const done=()=>{if(!ready){ready=true;clearTimeout(tm);clearTimeout(t2);loadX().catch(()=>{})}render()};
+ const got=new Set();const done=()=>{if(!ready){ready=true;clearTimeout(tm);clearTimeout(t2);loadX().catch(()=>{});sigWatch()}render()};
  const tm=setTimeout(()=>{if(!ready)toast('Connexion lente… vérifiez Internet')},6000);
  const t2=setTimeout(()=>{if(!ready&&got.size)done()},9000);
  COLS.forEach(c=>unsubs.push(onSnapshot(collection(fdb,c),snap=>{S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));got.add(c);if(got.size===COLS.length)done();else render()},err=>{got.add(c);if(got.size===COLS.length)done();toast(err&&err.code==='permission-denied'?'Accès refusé : vérifiez les Règles Firestore':'Erreur de chargement : '+(err&&err.code||''))})));
