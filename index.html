@@ -465,7 +465,10 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-open],[d
  else if(b.dataset.dl==='espace')espCalc();
  else if(b.dataset.dl==='pdfall')pdfAll();});
 $('#main').addEventListener('change',e=>{const t=e.target;if(t.id==='impf'){importFile(t);return}if(t.id==='dc'){UI.dc=t.value;render()}else if(t.id==='ysel'){UI.y=t.value;render()}});
-$('#main').addEventListener('input',e=>{const t=e.target;if(t.type==='date'&&t.value&&+t.value.slice(0,4)<1900)return;if(t.id==='q'){UI.q[t.dataset.col]=t.value;render()}else if(t.id==='psm'||t.id==='psd'){UI.ps={m:$('#psm').value,d:$('#psd').value};render()}else if(t.id==='dd'){UI.day=t.value;render()}else if(t.id==='ps0'){UI.ps0=t.value||today();render()}else if(t.id==='da'||t.id==='db'){UI[t.id]=t.value;render()}});
+function onMainInput(t){if(t.id==='q'){UI.q[t.dataset.col]=t.value;render()}else if(t.id==='psm'||t.id==='psd'){UI.ps={m:$('#psm').value,d:$('#psd').value};render()}else if(t.id==='dd'){UI.day=t.value;render()}else if(t.id==='ps0'){UI.ps0=t.value||today();render()}else if(t.id==='da'||t.id==='db'){UI[t.id]=t.value;render()}}
+let dateT=0,dateEl=null;
+$('#main').addEventListener('input',e=>{const t=e.target;if(t.type==='date'){clearTimeout(dateT);dateEl=t;if(t.value&&+t.value.slice(0,4)<1900)return;dateT=setTimeout(()=>{dateEl=null;onMainInput(t)},1500);return}onMainInput(t)});
+$('#main').addEventListener('focusout',e=>{const t=e.target;if(t.type==='date'&&dateEl===t){clearTimeout(dateT);dateEl=null;if(!t.value||+t.value.slice(0,4)>=1900)setTimeout(()=>onMainInput(t),0)}});
 $('#main').addEventListener('submit',async e=>{if(e.target.id==='iaf'){e.preventDefault();const f=e.target.elements;await save('config','ia',{key:f.key.value.trim(),model:f.model.value.trim()||'gemini-flash-latest'});toast('Enregistré');render();return}
  if(e.target.id==='syncf'){e.preventDefault();const f=e.target.elements;const url=f.url.value.trim(),key=f.key.value.trim();if(url&&!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(url)){toast('Adresse invalide : elle doit finir par /exec');return}await save('config','sync',{url,key});toast('Enregistré');if(url&&key)setTimeout(syncAll,500);return}
  if(e.target.id==='pwc'){e.preventDefault();const f=e.target.elements;
