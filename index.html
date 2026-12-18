@@ -472,7 +472,7 @@ $('#main').addEventListener('submit',async e=>{if(e.target.id==='iaf'){e.prevent
  if(e.target.id!=='cfg')return;e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.tva=+String(o.tva).replace(',','.')||20;await save('config','societe',o);toast('Paramètres enregistrés')});
 
 /* ---------- base de données ---------- */
-async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}setTimeout(()=>syncLater(col,id),300);if(col==='contrats')pdfLater(id);if(col!=='config'&&col!=='fichiers')jsonLater();if(o.scans&&Object.keys(o.scans).length)driveLater()}
+async function save(col,id,obj){if(!user){toast('Non connecté');throw 0}const o={...obj};delete o.id;Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);try{await setDoc(doc(fdb,col,id),o)}catch(err){toast('Erreur d\'enregistrement');throw err}setTimeout(()=>syncLater(col,id),300);if(col==='contrats'||col==='factures')pdfLater(id);if(col!=='config'&&col!=='fichiers')jsonLater();if(o.scans&&Object.keys(o.scans).length)driveLater()}
 async function del(col,id){try{await deleteDoc(doc(fdb,col,id));setTimeout(()=>syncLater(col,id),300)}catch(err){toast('Erreur de suppression')}}
 const MIME={zip:'application/zip',html:'text/html',json:'application/json',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 function dl(name,data){return new Promise(res=>{const ty=MIME[name.split('.').pop()]||'application/octet-stream';const blob=data instanceof Blob?data:new Blob([data],{type:ty});const file=new File([blob],name,{type:ty});
@@ -538,6 +538,18 @@ function factArch(o){if(!syncCfg())return;const {F,c,P,nm,soc,L,per,pJ,tht,ttc,r
 <div style="border:1px dashed #94a3b8;margin-top:10px;padding:6px;font-size:8pt;text-align:right;height:110px"><div style="text-align:left"><b>Cachet et signature</b></div><img src="${IMG.cachet}" style="height:90px"></div></td></tr></table>
 <div style="border-top:3px solid ${Y};margin-top:14px;padding-top:4px;font-size:7pt;text-align:center"><b>${esc(c.titre||'')}</b> — Adresse : ${esc(c.adresse||'')}${c.ville?', '+esc(c.ville):''}${c.gsm?' — Tél : '+esc(c.gsm):''}<br>BANK: ${esc(c.banque||'')} RIB: ${esc(c.rib||'')} - R.C.: ${esc(c.rc||'')} - Patente: ${esc(c.patente||'')} - IF: ${esc(c.if_||'')} - CNSS: ${esc(c.cnss||'')} - ICE: ${esc(c.ice||'')}</div></body></html>`;
  const d=(F.date||today()).slice(0,10);syncPost({pdfhtml:{path:'Factures/'+d.slice(0,4)+'/'+d.slice(5,7)+'/'+safeN(F.numero)+' '+safeN(nm||'client')+'.pdf',html}})}
+function factSendOne(f){const L=(f.contrats||[]).map(id=>by('contrats',id)).filter(Boolean);if(!L.length)return false;
+ const c=cfg(),tva=(+c.tva||20)/100,per=f.du?{du:f.du,au:f.au,ttc:f.ttc}:null,pJ=per?Math.max(1,Math.round((D(per.au)-D(per.du))/864e5)):0;
+ const P=by('clients',f.payeur)||by('clients',L[0].client)||{},nm=((P.nom||'')+' '+(P.prenom||'')).trim(),soc=P.type==='Société'||!!P.ice;
+ let ttc=0,reg=0;const modes=new Set();L.forEach(r=>{ttc+=per?(+per.ttc||0):total(r);reg+=paye(r);S.paiements.filter(p=>p.contrat===r.id).forEach(p=>p.mode&&modes.add(p.mode))});
+ factArch({F:f,c,P,nm,soc,L,per,pJ,tht:ttc/(1+tva),ttc,reg,modes,simple:!!per});return true}
+const verC=r=>String(r.updated||r.created||1)+(r.sig?'s':''),verF=f=>[f.numero,f.date,f.payeur,f.ttc,f.du,f.au].join('|');
+function pdfSent(){return(S.config.find(x=>x.id==='pdfsent')||{})}
+let autoBusy=false;
+async function pdfAuto(){if(autoBusy||!syncCfg()||!user)return;autoBusy=true;try{const st=pdfSent(),C={...(st.c||{})},Fm={...(st.f||{})};let n=0;
+ for(const r of S.contrats){if(r.statut==='Annulé'||C[r.id]===verC(r))continue;if(await pdfSend(r.id)){C[r.id]=verC(r);n++;await new Promise(z=>setTimeout(z,1200))}}
+ for(const f of S.factures){if(Fm[f.id]===verF(f))continue;if(factSendOne(f)){Fm[f.id]=verF(f);n++;await new Promise(z=>setTimeout(z,1200))}}
+ if(n)await save('config','pdfsent',{c:C,f:Fm}).catch(()=>{})}finally{autoBusy=false}}
 async function factAll(){if(!syncCfg())return 0;let n=0;for(const f of [...S.factures]){const L=(f.contrats||[]).map(id=>by('contrats',id)).filter(Boolean);if(!L.length)continue;
  const c=cfg(),tva=(+c.tva||20)/100,per=f.du?{du:f.du,au:f.au,ttc:f.ttc}:null,pJ=per?Math.max(1,Math.round((D(per.au)-D(per.du))/864e5)):0;
  const P=by('clients',f.payeur)||by('clients',L[0].client)||{},nm=((P.nom||'')+' '+(P.prenom||'')).trim(),soc=P.type==='Société'||!!P.ice;
@@ -547,12 +559,12 @@ async function factAll(){if(!syncCfg())return 0;let n=0;for(const f of [...S.fac
 let jsonT=0;
 function jsonLater(ms){if(!syncCfg())return;clearTimeout(jsonT);jsonT=setTimeout(jsonSend,ms||60000)}
 let logoSent=false;
-async function jsonSend(){if(!syncCfg()||!user)return;if(!logoSent&&IMG.logo){logoSent=true;syncPost({photo:{path:'Logo/logo.'+(IMG.logo.slice(11,15).replace(/[;+].*/,'')||'png'),data:IMG.logo}})}const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>!['securite','backup','backup_docs','backup_auto','sync','ia','drive','espace'].includes(x.id));
+async function jsonSend(){if(!syncCfg()||!user)return;if(!logoSent&&IMG.logo){logoSent=true;syncPost({photo:{path:'Logo/logo.'+(IMG.logo.slice(11,15).replace(/[;+].*/,'')||'png'),data:IMG.logo}})}const o={};COLS.forEach(c=>o[c]=S[c]);o.config=S.config.filter(x=>!['securite','backup','backup_docs','backup_auto','sync','ia','drive','espace','pdfsent'].includes(x.id));
  const txt=JSON.stringify(o);const b64=btoa(unescape(encodeURIComponent(txt)));const d=today();
  const ok=await syncPost({photo:{root:'JLM CAR Sauvegardes',path:'Sauvegarde complète (JSON)/'+d.slice(0,4)+'/'+d.slice(5,7)+'/JLM_CAR_'+d+'.json',data:'data:application/json;base64,'+b64}});
  if(ok){const b=S.config.find(x=>x.id==='backup_auto');if(!b||Date.now()-(b.last||0)>3600e3)save('config','backup_auto',{last:Date.now()}).catch(()=>{})}}
 const pdfQ=new Map();let pdfT=0;
-function pdfLater(id){if(!syncCfg())return;pdfQ.set(id,1);clearTimeout(pdfT);pdfT=setTimeout(async()=>{const ids=[...pdfQ.keys()];pdfQ.clear();for(const x of ids)await pdfSend(x).catch(()=>{})},6000)}
+function pdfLater(id){if(!syncCfg())return;clearTimeout(pdfT);pdfT=setTimeout(()=>pdfAuto().catch(()=>{}),8000)}
 function pdfPath(r){const d=(r.date_dep||today()).slice(0,10);return 'Contrats/'+d.slice(0,4)+'/'+d.slice(5,7)+'/'+safeN(r.numero||'sans-numero')+' '+safeN(nomC(r.client))+'.pdf'}
 async function pdfSend(id){const r=by('contrats',id);if(!r||!syncCfg())return false;if(r.sig){try{await getFile(r.sig)}catch(_){}}return syncPost({pdfhtml:{path:pdfPath(r),html:archHtml(r)}})}
 async function pdfAll(){if(!syncCfg()){toast('Renseignez d\'abord l\'adresse et la clé Google Sheets');return}const L=[...S.contrats].filter(r=>r.statut!=='Annulé');let ok=0;
@@ -1034,7 +1046,7 @@ setInterval(()=>{if(user&&Date.now()-last>30*60e3)lockNow()},30e3);
 drawNav();
 onAuthStateChanged(auth,u=>{unsubs.forEach(f=>f());unsubs=[];ready=false;COLS.forEach(c=>S[c]=[]);user=u;$('#lock').dataset.m='';
  if(!u){render();return}
- const got=new Set();const done=()=>{if(!ready){ready=true;clearTimeout(tm);clearTimeout(t2);loadX().catch(()=>{});sigWatch();jsonLater(20000);setTimeout(()=>driveSync(false),30000)}render()};
+ const got=new Set();const done=()=>{if(!ready){ready=true;clearTimeout(tm);clearTimeout(t2);loadX().catch(()=>{});sigWatch();jsonLater(20000);setTimeout(()=>driveSync(false),30000);setTimeout(()=>pdfAuto().catch(()=>{}),45000)}render()};
  const tm=setTimeout(()=>{if(!ready)toast('Connexion lente… vérifiez Internet')},6000);
  const t2=setTimeout(()=>{if(!ready&&got.size)done()},9000);
  COLS.forEach(c=>unsubs.push(onSnapshot(collection(fdb,c),snap=>{S[c]=snap.docs.map(d=>({...d.data(),id:d.id}));got.add(c);if(got.size===COLS.length)done();else render()},err=>{got.add(c);if(got.size===COLS.length)done();toast(err&&err.code==='permission-denied'?'Accès refusé : vérifiez les Règles Firestore':'Erreur de chargement : '+(err&&err.code||''))})));
