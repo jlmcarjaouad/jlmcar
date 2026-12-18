@@ -755,18 +755,21 @@ async function runOcr(form,auto){const c=iaCfg();const sheet=form.closest('.shee
   const prompt='Tu lis des documents d\'identité marocains ou étrangers (carte nationale CIN recto/verso, permis de conduire recto/verso, passeport). Réponds UNIQUEMENT avec un objet JSON contenant ces clés (chaîne vide si l\'information est absente ou illisible) : nom, prenom, cin, cin_date, cin_lieu, permis, permis_date, permis_lieu, naissance, nationalite, adresse. Règles : écrire en français et en lettres latines MAJUSCULES pour nom, prenom et les lieux (translittérer l\'arabe) ; cin = numéro de la CIN, ou à défaut numéro du passeport ; cin_date et cin_lieu = date et lieu de délivrance de ce document ; permis = numéro du permis ; dates au format AAAA-MM-JJ ; naissance = date de naissance ; nationalite au féminin en français (ex. Marocaine, Française) ; adresse = adresse complète écrite au verso de la CIN. N\'invente rien.';
   const parts=[{text:prompt}];imgs.forEach(i=>{parts.push({text:'Document : '+i.k});parts.push({inline_data:{mime_type:'image/jpeg',data:i.d.split(',')[1]}})});
   const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}});
-  const models=[...new Set([c.model||'gemini-flash-latest','gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash'])];let res,j,errMsg='';
-  for(let t=0;t<4;t++){const md=models[t%models.length];if(t){st('⏳ Google est chargé, nouvel essai '+(t+1)+'/4…');await new Promise(r=>setTimeout(r,1500*t))}
+  let models=[...new Set([c.model||'gemini-flash-latest','gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.0-flash'])];let res,j,errMsg='';const NT=8;
+  for(let t=0;t<NT;t++){const md=models[t%models.length];if(t){st('⏳ Google est chargé, nouvel essai '+(t+1)+'/'+NT+'…');await new Promise(r=>setTimeout(r,Math.min(2500*t,10000)))}
    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),35000);
    try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(md)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c.key},body,signal:ac.signal})}catch(e){clearTimeout(to);errMsg='délai dépassé';res={ok:false,status:504};j={};continue}clearTimeout(to);
    j=await res.json().catch(()=>({}));if(res.ok)break;errMsg=(j.error&&j.error.message)||('erreur '+res.status);
-   if(!(res.status===429||res.status>=500||res.status===404))break}
+   if(res.status===404){models=models.filter(x=>x!==md);if(!models.length)break;continue}
+   if(!(res.status===429||res.status>=500))break}
   if(!res.ok)throw{message:/high demand|overloaded|unavailable|délai/i.test(errMsg)?'Google Gemini est surchargé en ce moment. Réessayez dans quelques minutes.':('Gemini : '+errMsg.slice(0,140))};
   const txt=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('').replace(/^```(?:json)?|```$/g,'').trim();
   let o;try{o=JSON.parse(txt)}catch(_){throw{message:'Réponse illisible, réessayez'}}if(Array.isArray(o))o=o[0]||{};
   let n=0;['nom','prenom','cin','cin_date','cin_lieu','permis','permis_date','permis_lieu','naissance','nationalite','adresse'].forEach(k=>{const el=form.elements[k];let v=o[k];if(!el||v==null)return;v=String(v).trim();if(!v)return;if(el.type==='date'&&!/^\d{4}-\d{2}-\d{2}$/.test(v))return;if(el.value.trim())return;el.value=v;n++});
   const msg=n?'✓ '+n+' champ(s) rempli(s) — vérifiez puis Enregistrer':'Aucun nouveau champ : la photo est peut-être floue, ou les champs sont déjà remplis.';toast(msg);st(msg,!n)}
- catch(err){const m=err&&err.message?err.message:'Lecture impossible (Internet ?)';toast(m);st('✗ '+m,1)}finally{ocrBusy=false}}
+ catch(err){const m=err&&err.message?err.message:'Lecture impossible (Internet ?)';const busy=/surchargé/.test(m);
+  if(busy&&!form.dataset.ocrRetry){form.dataset.ocrRetry='1';st('⏳ Google Gemini est surchargé : nouvel essai automatique dans 1 minute (laissez la fiche ouverte)…');setTimeout(()=>{if(document.body.contains(form)){runOcr(form,true)}},60000)}
+  else{toast(m);st('✗ '+m+(busy?' Vous pouvez enregistrer la fiche et réessayer plus tard avec « Remplir depuis CIN ».':''),1)}}finally{ocrBusy=false}}
 /* ---------- après un nouveau contrat ---------- */
 function askYN(title,txt,yes,no){return new Promise(res=>{const m=document.createElement('div');m.className='mod';m.style.zIndex='9999';m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><header><h3>${esc(title)}</h3></header><p style="margin:12px 0;line-height:1.5">${esc(txt)}</p><div class="foot"><button class="btn sec" type="button" data-n>${esc(no)}</button><button class="btn" type="button" data-y>${esc(yes)}</button></div></div>`;document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target.closest('[data-y]')){m.remove();res(true)}else if(e.target.closest('[data-n]')||e.target===m){m.remove();res(false)}})})}
 function afterNew(rec){const m=document.createElement('div');m.className='mod';
