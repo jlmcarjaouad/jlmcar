@@ -486,7 +486,7 @@ function dl(name,data){return new Promise(res=>{const ty=MIME[name.split('.').po
   if(e.target.closest('[data-s]')){try{await navigator.share({files:[file]});ok=true;toast('Fichier enregistré');close()}catch(err){if(!(err&&err.name==='AbortError'))toast('Partage impossible, utilisez Télécharger')}return}
   if(e.target.closest('[data-d]')){ok=true;toast('Fichier dans Fichiers > Téléchargements');setTimeout(close,800)}});
  document.body.appendChild(m)})}
-function openDoc(name,html){const w=window.open('','_blank');if(!w){dl(name,html);return}w.document.open();w.document.write(html);w.document.close()}
+function openDoc(name,html,pre){const w=pre||window.open('','_blank');if(!w){dl(name,html);return}w.document.open();w.document.write(html);w.document.close()}
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
 function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
@@ -518,9 +518,9 @@ function factPeriode(r){if(!r||!r.id)return;const P=S.factures.filter(f=>f.du&&(
  m.addEventListener('click',async e=>{const b=e.target.closest('button');if(b&&b.hasAttribute('data-x')){m.remove();return}if(!b)return;
   if(b.dataset.re){const f=by('factures',b.dataset.re);m.remove();factureContrats([r],f.payeur,true,{du:f.du,au:f.au,ttc:f.ttc});return}
   if(b.hasAttribute('data-ok')){const du=q('du').value,au=q('au').value,ttc=+q('ttc').value||0;if(!du||!au||au<=du){toast('Vérifiez les dates (« Au » après « Du »)');return}
-   const ov=P.find(f=>!(f.du===du&&f.au===au)&&du<f.au&&au>f.du);
-   if(ov&&!(await askYN('Période déjà facturée',`Cette période chevauche la facture ${ov.numero} (${fd(ov.du)} → ${fd(ov.au)}).`,'Créer quand même','Annuler')))return;
-   m.remove();factureContrats([r],null,true,{du,au,ttc})}})}
+   const ov=P.find(f=>!(f.du===du&&f.au===au)&&du<f.au&&au>f.du);const w=window.open('','_blank');
+   if(ov&&!(await askYN('Période déjà facturée',`Cette période chevauche la facture ${ov.numero} (${fd(ov.du)} → ${fd(ov.au)}).`,'Créer quand même','Annuler'))){if(w)w.close();return}
+   m.remove();factureContrats([r],null,true,{du,au,ttc},w)}})}
 /* ---------- archive PDF des factures dans Google Drive ---------- */
 function factArch(o){if(!syncCfg())return;const {F,c,P,nm,soc,L,per,pJ,tht,ttc,reg,modes,simple}=o,tva=(+c.tva||20)/100,N='#14286e',Y='#f6c400';
  const td=(l,x)=>`<td style="border:1px solid #cbd5e1;padding:4px 6px;vertical-align:top"><div style="font-size:7pt;color:#64748b;font-weight:bold">${esc(l)}</div><div style="font-size:9.5pt;font-weight:bold">${x?esc(x):'&nbsp;'}</div></td>`;
@@ -1005,11 +1005,11 @@ function printDevis(r){const c=cfg(),tva=(+c.tva||20)/100,P=by('clients',r.clien
  <div style="display:flex;justify-content:flex-end;margin-top:10px"><div style="text-align:center"><b>Cachet et signature de ${esc(c.nom)}</b><br><img class="stamp" src="${IMG.cachet}"></div></div>${footer(c)}`;
  openDoc('Devis_'+(r.numero||'')+'.html',docHtml('DEVIS N° '+(r.numero||''),body))}
 function nextFact(){const Y=new Date().getFullYear(),pf='FT '+Y+'/',old='F'+Y+'-';let m=0;S.factures.forEach(f=>{const x=String(f.numero||'');if(x.startsWith(pf))m=Math.max(m,parseInt(x.slice(pf.length))||0);else if(x.startsWith(old))m=Math.max(m,parseInt(x.slice(old.length))||0)});return pf+String(m+1).padStart(4,'0')}
-async function factureContrats(L,payerId,simple,per){const c=cfg(),tva=(+c.tva||20)/100;const ids=L.map(x=>x.id).sort();
+async function factureContrats(L,payerId,simple,per,pre){const win=pre===undefined?window.open('','_blank'):pre;const c=cfg(),tva=(+c.tva||20)/100;const ids=L.map(x=>x.id).sort();
  let F=S.factures.find(f=>(f.contrats||[]).slice().sort().join()===ids.join()&&(per?f.du===per.du&&f.au===per.au:!f.du));
  const dF=per?per.au:(L.map(finC).filter(Boolean).sort().pop()||today());
  if(per)simple=true;
- if(!F){F={numero:nextFact(),date:dF,contrats:ids,payeur:payerId||payeur(L[0])||'',created:Date.now(),...(per?{du:per.du,au:per.au,ttc:+per.ttc||0}:{})};try{await save('factures',uid(),F)}catch(_){return}}
+ if(!F){F={numero:nextFact(),date:dF,contrats:ids,payeur:payerId||payeur(L[0])||'',created:Date.now(),...(per?{du:per.du,au:per.au,ttc:+per.ttc||0}:{})};try{await save('factures',uid(),F)}catch(_){if(win)win.close();return}}
  else{const want=payerId||payeur(L[0])||F.payeur||'';if(F.date!==dF||F.payeur!==want||(per&&+F.ttc!==+per.ttc)){F={...F,date:dF,payeur:want,...(per?{ttc:+per.ttc||0}:{})};save('factures',F.id,F).catch(()=>{})}}
  const P=by('clients',F.payeur)||by('clients',L[0].client)||{};const soc=P.type==='Société'||!!P.ice;
  let tht=0,ttc=0,reg=0;const modes=new Set();
@@ -1024,7 +1024,7 @@ async function factureContrats(L,payerId,simple,per){const c=cfg(),tva=(+c.tva||
  <div class="row r3"><div style="display:flex;flex-direction:column;gap:3mm"><div class="words">Arrêtée la présente facture à la somme de :<br><b>${esc(lettres(ttc))} TTC</b></div>${card2('Règlement',`<div class="pay">Mode : ${esc([...modes].join(', ')||'—')}<br>Banque : <b>${esc(c.banque)}</b><br>RIB : <b>${esc(c.rib)}</b></div>`)}</div>
  ${card2('Total',`<div class="tot">${tl('Total HT',n2(tht)+' DH')}${tl('TVA '+esc(c.tva)+' %',n2(ttc-tht)+' DH')}${tl('TOTAL TTC',n2(ttc)+' DH','big')}${simple?'':tl('Déjà réglé',n2(reg)+' DH')+tl('Reste dû',n2(Math.max(0,ttc-reg))+' DH','rest')}</div>`)}</div>
  <div class="sig" style="grid-template-columns:2fr 1fr"><div style="border:0;background:none"></div><div>Cachet et signature<img src="${IMG.cachet}" alt=""></div></div>${ft2(c)}`;
- openDoc('Facture_'+F.numero+'.html',doc2('Facture N° '+F.numero,[pg]))}
+ openDoc('Facture_'+F.numero.replace(/[\/ ]+/g,'_')+'.html',doc2('Facture N° '+F.numero,[pg]),win)}
 
 /* ---------- connexion ---------- */
 let last=Date.now();
