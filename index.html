@@ -416,12 +416,15 @@ body{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#1e29
 .page:has(.cdbox) .chip{padding:1.2mm 3mm}.page:has(.cdbox) .card h2{padding:1mm 3.5mm}
 .page:has(.cdbox) .card>.kv:not(.c3){grid-template-columns:repeat(4,1fr)}
 .page:has(.cdbox) .kv div{padding:.5mm 3.5mm}
-.page:has(.cdbox) .card>.kv:not(.c3)>div:nth-child(7),.page:has(.cdbox) .card>.kv:not(.c3)>div:nth-child(8){grid-column:span 2}
+.page:has(.cdbox) .card>.kv:not(.c3){grid-template-columns:1fr 1fr 1.9fr .9fr}
+.page:has(.cdbox) .card>.kv.c3{grid-template-columns:1.2fr 1.3fr .9fr 1fr .9fr .9fr}
 .page:has(.cdbox) .legal{margin:0}.page:has(.cdbox) .ft{font-size:7pt;padding-top:1mm}
 .page:has(.cdbox) .tot>*{padding-top:.4mm!important;padding-bottom:.4mm!important;margin-top:0!important;margin-bottom:0!important}
-.page:has(.cdbox) .car{padding:1.2mm 3mm}.page:has(.cdbox) .car img{width:52%}
-.page:has(.cdbox) .sig div{height:21mm}.page:has(.cdbox) .sig img{height:19mm}.page:has(.cdbox) .sig img.cs{top:6mm;height:12mm}
-.cdbox{flex:1 1 0;min-height:55mm;display:flex;flex-direction:column;border:1px solid #e2e8f0;border-radius:3mm;padding:1mm}
+.page:has(.cdbox) .car{padding:1mm 3mm}.page:has(.cdbox) .car img{width:48%}
+.page:has(.cdbox) .tot{padding:1mm 3.5mm;gap:0;line-height:1.2}.page:has(.cdbox) .kv div b{line-height:1.2}
+.page:has(.cdbox){padding-top:4mm;padding-bottom:4mm}.page:has(.cdbox) .hd .num{margin-top:.5mm}.page:has(.cdbox) .ttl h1{font-size:17pt}.page:has(.cdbox) .co{line-height:1.3}
+.page:has(.cdbox) .sig div{height:19mm}.page:has(.cdbox) .sig img{height:17mm}.page:has(.cdbox) .sig img.cs{top:5mm;height:11mm}
+.cdbox{flex:1 1 0;min-height:80mm;display:flex;flex-direction:column;border:1px solid #e2e8f0;border-radius:3mm;padding:1mm}
 .cdbox h2{font-size:8.5pt;color:#14286e;text-transform:uppercase;letter-spacing:.08em;margin-bottom:1mm}
 .cdocs{flex:1;min-height:0;display:flex;flex-wrap:wrap;gap:2mm}
 .cdoc{flex:1 1 40%;min-width:0;background-repeat:no-repeat;background-position:center;background-size:contain;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -452,7 +455,7 @@ table.it tr:nth-child(even) td{background:#f8fafc}
 
 .tb{position:sticky;top:0;z-index:5;background:#0b1a4a;padding:8px;display:flex;gap:8px;border-bottom:3px solid #f6c400}.tb button{font:600 15px Arial;padding:10px 16px;border:0;border-radius:8px;background:#fff;color:#0b1a4a}
 .cond{columns:2;column-gap:5mm;font-size:7.6pt;line-height:1.38;padding:3mm 4mm;text-align:justify}.cond h3{font-size:8pt;color:#14286e;margin:1.6mm 0 .5mm;break-after:avoid}.cond h3:first-child{margin-top:0}.cond p{margin:0 0 .8mm}
-@media print{.tb{display:none}body{background:#fff}.page{margin:0;box-shadow:none;break-after:page;zoom:var(--pz,1)!important;padding-bottom:10mm!important;padding-top:4mm!important}.page:last-child{break-after:auto}}
+@media print{.tb{display:none}body{background:#fff}.page{margin:0;box-shadow:none;break-after:page;zoom:var(--pz,1)!important;padding-bottom:10mm!important;padding-top:4mm!important}.page:has(.cdbox){padding-bottom:5mm!important}.page:last-child{break-after:auto}}
 table.parcA{width:100%;border-collapse:collapse;font-size:11.5pt;margin-top:2mm}
 table.parcA th{background:#14286e;color:#fff;border:.4mm solid #0b1a4a;padding:2.4mm 2mm;font-size:9.5pt;text-transform:uppercase;letter-spacing:.04em}
 table.parcA td{border:.3mm solid #64748b;padding:1.8mm 2mm;text-align:center;font-weight:600;font-size:10.5pt}
