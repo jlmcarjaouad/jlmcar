@@ -344,8 +344,8 @@ function dlf(f){var a=document.createElement('a');a.href=URL.createObjectURL(f);
 function printShare(){var h=document.getElementById('shint');if(h)h.style.display='block';setTimeout(function(){print()},1500)}
 async function mkPdf(){if(!window.html2canvas)await ldS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!window.jspdf)await ldS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
  var P=[].slice.call(document.querySelectorAll('.page')),pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
- for(var i=0;i<P.length;i++){var p=P[i],z=p.style.zoom;p.style.zoom=1;var c;try{c=await html2canvas(p,{scale:2.5,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:900})}finally{p.style.zoom=z}
-  var img=c.toDataURL('image/jpeg',0.92),w=210,h=c.height*w/c.width;if(h>297){h=297;w=c.width*h/c.height}if(i)pdf.addPage();pdf.addImage(img,'JPEG',(210-w)/2,0,w,h)}
+ for(var i=0;i<P.length;i++){var p=P[i],z=p.style.zoom;p.style.zoom=1;var c;try{c=await html2canvas(p,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:900})}finally{p.style.zoom=z}
+  var img=c.toDataURL('image/jpeg',0.82),w=210,h=c.height*w/c.width;if(h>297){h=297;w=c.width*h/c.height}if(i)pdf.addPage();pdf.addImage(img,'JPEG',(210-w)/2,0,w,h)}
  return new File([pdf.output('blob')],PNAME,{type:'application/pdf'})}
 async function jlmPdf(b){if(PF){try{if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[PF]}))){await navigator.share({files:[PF],title:PF.name});return}}catch(e){if(e&&e.name==='AbortError')return}dlf(PF);return}
  var old=b.textContent;b.disabled=true;b.textContent='⏳ Préparation du PDF…';
